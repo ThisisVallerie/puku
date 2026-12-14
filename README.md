@@ -1,4 +1,4 @@
-# Fokus app
+# PUKU app
 
 React + TypeScript starter for the `-FINAL` Figma screens. This first milestone includes Home, Journal calendar, and Journal entry detail.
 

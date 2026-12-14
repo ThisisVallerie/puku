@@ -1,0 +1,221 @@
+body:has(.detail-page) {
+  --edge:262px;min-height:100vh;
+  background:linear-gradient(var(--sky) var(--edge),var(--ink) var(--edge) calc(var(--edge) + 1.5px),var(--paper) 0)
+}
+.detail-page .detail-metrics {border:var(--rule);background:white;gap:0;border-radius:16px;padding:20px 0;position:relative}
+.detail-page .detail-metrics .metric {background:none;border-radius:0;padding:0 8%;justify-content:space-between}
+.detail-page .detail-metrics .metric+.metric {border-left:1px solid #9ab4bd}
+.detail-page .reflection-card,.detail-page .distraction-card,.detail-page .confirm-modal {border:var(--rule);border-radius:16px}
+.detail-page .plead {height:154px;background:url('./plead.png') center/contain no-repeat;margin:-16px auto 6px}
+.detail-page .confirm-modal .button {padding:12px 22px}
+.detail-page .confirm-modal .outline {border:var(--rule)}
+.detail-page .button.delete-red {background:#cb3038;color:white;border-color:#cb3038}
+.detail-page .button.delete-red:hover {background:#a11f27}
+@media(max-width:900px) {
+  .detail-page .detail-metrics {row-gap:22px}
+  .detail-page .detail-metrics .metric:nth-child(3) {border-left:none}
+  body:has(.detail-page) {--edge:326px}
+}
+@media(max-width:650px) {
+  .detail-page .confirm-modal .button {font-size:14px;padding:11px 15px}
+}
+.clock-actions .button.end-session {color:white;background:#dc4c2b;border:none;font-size:17px;font-weight:700}
+.clock-actions .button.end-session:hover:enabled {background:#c53d20}
+.clock-actions .button.end-session:active {background:#ab321b}
+.delete-icon {display:grid;place-items:center;width:46px;height:46px;color:#b93232;background:white;border:1px solid;border-radius:50%}
+.delete-icon:hover {background:#b93232;color:white;border-color:#b93232}
+.studied-list {list-style:none;padding:0;margin:0}
+.studied-list li {display:flex;align-items:baseline;gap:12px;overflow-wrap:anywhere;padding:10px 0}
+.studied-list li::before {content:'';width:7px;height:7px;flex:none;background:var(--teal);border-radius:2px}
+.studied-list li+li {border-top:1px solid #c9dadd}
+.button.secondary {
+  background:var(--ink);border:none;color:white;padding:15px 28px;font-size:16px;
+  transition:background-color .2s;
+}
+.button.secondary:hover:enabled,.button.secondary:focus-visible {background:#156966;animation:none}
+.button.secondary:active {background:#113548}
+@media(prefers-reduced-motion:no-preference) {
+  .button.secondary {animation:breathe 4s ease-in-out infinite}
+  @keyframes breathe {0%,100% {box-shadow:0 0 0 0 transparent} 50% {box-shadow:0 0 0 4px #71c4bc44}}
+}
+.summary {
+  width:min(76.5%,1080px);min-height:100svh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:clamp(16px,2.7vh,27px);padding:38px 0;
+}
+.celebrate {width:clamp(110px,17.5vh,170px);aspect-ratio:1;background:white url('./wow.png') center/86% no-repeat;border-radius:50%}
+.summary h1 {font-size:clamp(30px,3.1vw,46px);letter-spacing:-.02em;text-align:center}
+.summary p,.post-title p {font-size:16px;color:#476274;overflow-wrap:anywhere;max-width:100%}
+.summary p {text-align:center}
+.summary .detail-metrics {width:100%;margin:0;gap:clamp(12px,1.4vw,22px)}
+.summary .detail-metrics .metric {
+  border:1px solid var(--ink);border-radius:21px;background:white;padding:clamp(18px,2vw,30px);
+  justify-content:space-between;gap:12px;
+}
+.summary .metric-label {font-weight:650;font-size:clamp(13px,1vw,16px)}
+.summary .metric strong {font-size:clamp(30px,3.2vw,48px);line-height:1}
+.summary .detail-metrics .study-total {background:var(--sky);position:relative;overflow:hidden;isolation:isolate}
+.idle-bubbles {position:absolute;inset:0;z-index:-1}
+.idle-bubbles i {
+  width:14px;aspect-ratio:1;position:absolute;bottom:-26px;left:75%;border-radius:50%;
+  background:radial-gradient(circle at 28% 30%,white 8%,#ffffff20 13%);border:1.5px solid white;
+  animation:rise 5s linear infinite;
+}
+.idle-bubbles i:nth-child(2) {width:21px;left:84%;animation-delay:-3s}
+.idle-bubbles i:nth-child(3) {width:8px;left:65%;animation-delay:-2s}
+.idle-bubbles i:nth-child(4) {width:10px;left:92%;animation-delay:-1s}
+.idle-bubbles i:nth-child(5) {width:17px;left:59%;animation-delay:-4s}
+.idle-bubbles i:nth-child(6) {width:9px;left:78%;animation-delay:-4.5s}
+@keyframes rise {
+  0% {transform:translate(0,0);opacity:0}
+  28% {transform:translate(-4px,-48px);opacity:.9}
+  62% {transform:translate(5px,-98px);opacity:.7}
+  100% {transform:translate(-5px,-175px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce) {.idle-bubbles i {animation-play-state:paused}}
+.summary-track {width:100%;padding:clamp(18px,1.8vw,28px);background:white;border:1px solid var(--ink);border-radius:19px;font-size:15px}
+.summary-track .bar-track {background:#ffe6d9;height:13px;margin-top:14px}
+.summary-track .bar-track span {background:var(--teal)}
+.summary .button {min-width:26%}
+.post-study {display:flex;flex-direction:column;min-height:100svh;padding-bottom:clamp(26px,8vh,90px)}
+.post-study:has(.post-actions .outline) {min-height:calc(100svh - 80px)}
+.post-study .header-inner {width:100%}
+.post-study .brand {display:flex;align-items:center;gap:6px}
+.post-study .brand:before {content:'';width:48px;height:48px;background:url('./neutral.png') center/contain}
+.post-study .setup-card {
+  width:100%;margin:auto 0;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  padding:clamp(22px,3vw,48px);border:1px solid var(--ink);box-shadow:none;gap:24px 3.5%;
+}
+.post-title,.post-actions {grid-column:1/-1}
+.post-title h1 {margin-bottom:16px}
+.study-fields {display:grid;align-content:start;gap:22px;min-width:0}
+.post-study legend,.explanation h2 {font-size:15px;letter-spacing:0;font-weight:650}
+.topics>div,.ratings,.post-study .presets,.post-actions,.formatting {display:flex;align-items:center;gap:8px}
+.topics>div {border:1px solid transparent;border-radius:14px;margin-top:9px;background:var(--sky);padding-right:6px}
+.topics>div:last-child {background:white;border-color:#ddd6d2}
+.topics>div:focus-within,.note-box:focus-within {outline:2px solid #4284aa}
+.topics input,.topics input:focus {margin:0;background:none;border:0;padding:14px;outline:none;min-width:0}
+.topics button,.formatting button {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px}
+.topics button:hover,.formatting button:hover {background:var(--mist)}
+.ratings,.post-study .presets {margin-top:10px}
+.ratings button {flex:1;background:var(--mist);padding:12px 0;border-radius:32px;font-size:14px}
+.ratings button:hover {background:var(--teal)}
+.ratings button[aria-pressed=true] {background:var(--ink);color:white}
+.post-study .presets [aria-pressed=true] {background:var(--sky);box-shadow:inset 0 0 0 1px #5498bb}
+.post-actions {justify-content:flex-end;margin-top:clamp(12px,4vh,48px)}
+.post-actions .outline {border:1px solid #ddd6d2}
+.explanation {min-width:0;display:flex;flex-direction:column}
+.note-box {border:1px solid #ddd6d2;border-radius:14px;margin-top:9px;display:flex;flex-direction:column;flex:1;overflow:hidden}
+.formatting {gap:3px;padding:6px 10px;border-bottom:1px solid #ebe4e0}
+.formatting button[aria-pressed=true] {background:var(--ink);color:white}
+.note-body {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.note-body em {font-weight:inherit}
+.note-body ul,.note-body ol {margin:0;padding-left:24px}
+.note-box .note-body {flex:1;padding:15px;min-height:225px;max-height:360px;overflow:auto;outline:none}
+.note-box .note-body:empty:before {content:"Describe the ideas you covered…";color:#61798a;pointer-events:none}
+@media(max-width:900px) {
+  .summary {width:90%}
+  .post-study .setup-card {grid-template-columns:minmax(0,1fr)}
+  .note-box .note-body {min-height:160px}
+  .post-actions {margin-top:0}
+}
+@media(max-width:520px) {
+  .summary .detail-metrics .metric {padding:15px}
+  .ratings {gap:4px}
+  .ratings button {font-size:13px}
+  .post-actions .button {padding:12px 18px;font-size:14px}
+}
+
+/* Give only the selected day's entries the remaining viewport space. */
+.journal-page {height:calc(100dvh - 80px);display:flex;flex-direction:column;padding-bottom:16px}
+.journal-page .page-heading {flex:none}
+.journal-layout {flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+.daily-panel {display:flex;flex-direction:column;height:100%;min-height:0}
+.daily-panel .session-list {
+  min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 6px;margin:0 -6px;scrollbar-width:thin;scrollbar-color:#7da9b5 transparent;
+}
+.daily-panel .session-list:focus-visible {outline:2px solid #4382a8;outline-offset:2px}
+.daily-panel .session-row:focus-visible {outline-offset:-3px}
+.daily-panel .empty-state {min-height:0;padding:16px 0}
+@media(min-width:761px) {
+  .journal-layout {grid-template-columns:.88fr 1.12fr;gap:4%}
+}
+@media(max-height:710px),(max-width:760px) {
+  body:has(.journal-page) {--edge:clamp(132px,24dvh,174px)}
+  .journal-page .page-heading {height:calc(var(--edge) - 80px);margin-bottom:16px}
+  .journal-page .page-heading h1 {font-size:clamp(26px,4vw,38px);max-width:none}
+  .journal-page .page-heading .mascot {height:135%;width:24%}
+  .journal-page .date-cell {height:clamp(31px,5.7dvh,42px)}
+  .journal-page .calendar-title {padding:5px 14px}
+  .journal-page .calendar-footer {margin:8px 16px}
+  .journal-page .weekdays {padding:8px 0 4px}
+  .daily-panel h2 {margin:0 0 10px}
+  .daily-metrics {padding:12px 0}
+}
+@media(max-width:760px) {
+  .journal-layout {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:12px}
+  .journal-page .date-cell {height:clamp(26px,4dvh,36px)}
+  .daily-metrics .metric {flex-direction:row;align-items:center;justify-content:space-between}
+  .daily-metrics .metric strong {font-size:19px}
+  .daily-panel .session-row {min-height:68px}
+  .daily-panel .empty-state {font-size:14px;padding:0}
+}
+@media(max-width:650px) {
+  .journal-page {height:calc(100dvh - 68px)}
+  .journal-page .page-heading {height:calc(var(--edge) - 68px)}
+}
+@media(max-height:560px),(max-width:760px) and (max-height:680px) {
+  body:has(.journal-page) {--edge:80px}
+  .journal-page .page-heading {display:none}
+  .journal-layout {margin-top:14px}
+  .daily-panel .empty-state svg {display:none}
+  .journal-page .calendar-card {padding-bottom:6px}
+  .daily-metrics {padding:6px 0}
+}
+@media(max-height:480px) and (min-width:540px) {
+  .journal-layout {grid-template-columns: .95fr 1.05fr;grid-template-rows:minmax(0,1fr);gap:4%}
+  .journal-page .calendar-grid {margin:0 4px}
+  .journal-page .date-cell {height:clamp(20px,6.8dvh,30px)}
+  .journal-page .calendar-title {padding:0 4px}
+  .journal-page .calendar-title h3,.daily-panel h2 {font-size:16px}
+  .daily-panel .metric {padding:0 5px;gap:3px;flex-direction:column}
+  .daily-panel .metric strong {font-size:17px}
+}
+@media(max-height:450px) and (max-width:539px) {
+  .journal-page .calendar-grid,.journal-page .calendar-title,.journal-page .calendar-footer {display:none}
+  .journal-page .calendar-card {border:0;padding:0}
+  .journal-page .compact-date {display:block;width:100%;border:var(--rule);background:white;border-radius:12px;padding:8px}
+  .daily-panel h2 {display:none}
+}
+
+/* Match the calendar to the full list panel when the two sit side by side. */
+@media(min-width:761px),(min-width:540px) and (max-height:480px) {
+  .journal-layout .calendar-card {height:100%;min-height:0;display:flex;flex-direction:column}
+  .journal-layout .dates {flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+  .journal-layout .date-cell {height:auto;min-height:0}
+}
+.field-error {font-size:14px;color:#a52832;margin-top:8px}
+.explanation h2 span {font-weight:450;color:#526980}
+.journal-page .calendar-card {container-type:inline-size}
+.journal-page .calendar-grid {margin-inline:3.5%}
+.journal-page .date-cell {margin:4px clamp(2px,1cqw,6px)}
+.journal-page .weekdays {padding-bottom:12px}
+.journal-page .calendar-footer {margin-top:6px}
+@media(max-height:780px),(max-width:760px) {
+  .journal-page .today-button {font-size:14px;padding:7px 20px}
+  .journal-page .date-cell {margin-block:3px;padding-top:3px}
+  .journal-page .weekdays {padding-block:8px}
+  .journal-page .calendar-footer {margin-block:6px}
+}
+@media(max-width:760px) {
+  .journal-page .date-cell {height:clamp(21px,calc(4dvh - 6px),32px);padding-top:1px}
+  .journal-page .session-dots i {width:6px;height:6px}
+  .journal-page .calendar-footer {margin:5px 12px}
+  .journal-page .today-button {padding:4px 14px}
+}
+@media(max-height:480px) and (min-width:540px) {
+  .journal-layout .date-cell {margin-block:1px;height:auto;font-size:12px;padding-top:0}
+  .journal-page .today-button {font-size:12px;padding:2px 10px}
+  .journal-page .weekdays {padding-block:3px}
+  .journal-page .session-dots i {width:5px;height:5px}
+}

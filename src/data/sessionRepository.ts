@@ -67,6 +67,7 @@ function write(sessions: StudySession[]) {
 }
 
 export const sessionRepository: SessionRepository = {
+  add: session => write([session, ...read()]),
   list: () => [...read()].sort((a, b) => `${b.date}T${b.startedAt}`.localeCompare(`${a.date}T${a.startedAt}`)),
   get: (id) => read().find((session) => session.id === id),
   update: (id, changes) => {
