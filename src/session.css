@@ -117,3 +117,21 @@
   .sample {font-size:13px;gap:5px;padding:0 10px}
   .clock-actions .button {font-size:14px;gap:5px}
 }
+.watch-face {
+  display:block;border:var(--rule);box-shadow:0 6px 0 var(--mist),0 16px 36px #203b5010;
+}
+.watch-face svg {width:100%;display:block}
+.watch-face output,.watch-face span {
+  position:absolute;left:50%;transform:translate(-50%,-50%);background:white;border-radius:2cqw;padding:0 1cqw;
+  white-space:nowrap
+}
+.watch-face output {top:35%}
+.watch-face small {font-size:.65em;color:#14716b}
+.watch-face span {top:61%;font-weight:700}
+.watch-face::after {content:'';position:absolute;inset:65% 40% 16%;background:url('./neutral.png') center/contain no-repeat}
+.setup.stopwatch.resting {background:linear-gradient(155deg,var(--paper),var(--mist))}
+.stopwatch.resting :is(.brand,h1,.watch-face) {color:var(--ink)}
+.stopwatch .paused .watch-face {background:white}
+.stopwatch .paused .watch-face span {color:#476274}
+.stopwatch .camera:not(:has(video)) {background:white;color:var(--ink);border:var(--rule)}
+.stopwatch .camera:not(:has(video)) button {background:var(--mist)}

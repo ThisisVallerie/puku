@@ -19,9 +19,8 @@ export interface StudySession {
 }
 
 export interface SessionRepository {
-  add(session: StudySession): void;
-  list(): StudySession[];
-  get(id: string): StudySession | undefined;
-  update(id: string, changes: Partial<Pick<StudySession, 'studied' | 'rating' | 'distractedBy' | 'reflection' | 'reflectionHtml'>>): StudySession | undefined;
-  remove(id: string): void;
+  add(session: StudySession): Promise<void>;
+  list(): Promise<StudySession[]>;
+  update(id: string, changes: Partial<Pick<StudySession, 'studied' | 'rating' | 'distractedBy' | 'reflection' | 'reflectionHtml'>>): Promise<StudySession>;
+  remove(id: string): Promise<void>;
 }

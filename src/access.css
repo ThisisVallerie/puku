@@ -1,0 +1,81 @@
+.access {min-height:100svh;display:grid;grid-template-columns:43% 57%}
+.access-intro,.access-panel,.walkthrough {display:flex;align-items:center;justify-content:center;flex-direction:column;padding:32px;text-align:center}
+.access-intro {gap:14px}
+.jump-fish {width:145px;aspect-ratio:1;background:url('./wow.png') center/contain no-repeat}
+.access-intro .jump-fish {width:min(29vw,330px);background-color:white;border-radius:50%;background-size:88%;margin-bottom:8px}
+.access h1,.walkthrough h1 {font-size:clamp(30px,3vw,42px);overflow-wrap:anywhere;max-width:100%}
+.access-intro p,.walkthrough>p {color:#476274;font-size:17px}
+.access-panel {background:#e3f3ff;min-width:0}
+.access form {
+  text-align:left;width:min(100%,460px);padding:clamp(24px,3.4vw,44px);background:var(--paper);
+  border-radius:26px;border:var(--rule);display:grid;gap:18px;box-shadow:0 6px var(--sky)
+}
+.access .brand {display:flex;align-items:center;font-size:24px;gap:6px}
+.access .brand::before {content:'';width:40px;height:40px;background:url('./neutral.png') center/contain}
+.access h2 {font-size:clamp(25px,2.4vw,32px)}
+.access label {font-weight:700;font-size:14px}
+.access input {width:100%;display:block;margin-top:8px;border-radius:12px;border:1px solid #b8cbd1;padding:0 14px;height:48px;font-size:16px;font-weight:450}
+.password-field {position:relative}
+.password-field input {padding-right:48px}
+.password-field button {position:absolute;right:0;bottom:0;width:48px;height:48px;display:grid;place-items:center}
+.access .button,.walkthrough .button {min-height:48px;font-size:16px;text-decoration:none}
+.access form p,.walkthrough small {text-align:center;color:#476274;font-size:14px}
+.access form [role=alert] {color:#ad2828}
+.access a {color:#006b69;font-weight:750;text-decoration:none}
+.access a:hover {text-decoration:underline}
+.walkthrough {min-height:100svh;gap:20px}
+.welcome-cards {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left;max-width:1060px;margin:8px auto}
+.welcome-cards section {background:#e3f3ff;padding:26px;border-radius:22px;border:var(--rule)}
+.welcome-cards section:nth-child(2) {background:var(--mist)}
+.welcome-cards section:last-child {background:#ffe6d8}
+.welcome-cards svg {border-radius:50%;padding:13px;width:50px;height:50px;background:white}
+.welcome-cards h2 {font-size:21px;margin:12px 0}
+.welcome-cards p {line-height:1.5}
+.walkthrough .start {width:min(100%,250px)}
+.face-demo h1 {font-size:clamp(28px,3vw,36px)}
+.preview-frame {
+  width:min(100%,720px,88svh);aspect-ratio:1.6;background:var(--ink);color:white;border-radius:24px;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:14px
+}
+.face-guide {width:31%;aspect-ratio: .77;border-radius:50%;border:3px dashed var(--teal)}
+.face-actions,.face-status,.face-status span {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.face-actions .button:first-child {background:white}
+.face-actions button:disabled {opacity:.55}
+.face-status span {border-radius:30px;font-size:14px;font-weight:700;background:#e3f3ff;padding:10px 16px;gap:6px}
+.face-status span:first-child {background:var(--mist);color:#096660}
+.face-success .jump-fish,.face-success button {margin:0 auto}
+.face-success h2 {margin-top:10px}
+@media(max-width:760px) {
+  .access {grid-template-columns:1fr;align-content:center;background:#e3f3ff;padding:24px 16px}
+  .access-intro {padding:0 0 18px;gap:6px}
+  .access-intro .jump-fish {width:100px;margin:0}
+  .access-intro h1 {font-size:24px}
+  .access-intro p {display:none}
+  .access-panel {padding:0}
+  .access form {gap:14px;padding:22px}
+  .walkthrough {padding:24px 16px;gap:16px}
+  .welcome-cards {grid-template-columns:1fr;gap:12px}
+  .welcome-cards section {padding:18px}
+  .welcome-cards svg {float:left;width:36px;height:36px;padding:8px;margin-right:10px}
+  .welcome-cards h2 {margin:0 0 10px;line-height:36px;font-size:18px}
+  .walkthrough .jump-fish {width:104px}
+  .preview-frame {min-height:260px}
+  .face-guide {width:min(45%,180px)}
+  .face-actions .button,.face-status span {font-size:14px;padding:10px 12px}
+}
+.walkthrough a.start {color:var(--ink);font-weight:750}
+.face-success h2 {margin-bottom:22px}
+.confetti {position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.confetti i {position:absolute;top:-16px;width:7px;height:12px;background:var(--orange);border-radius:2px}
+.confetti i:nth-child(3n) {background:var(--blue);border-radius:50%}
+.confetti i:nth-child(3n+2) {background:#36ada0}
+.confetti i:nth-child(4n) {background:#ffc452;width:6px;height:8px}
+@media(prefers-reduced-motion:no-preference) {
+  .face-success[open] .confetti i {animation-name:celebrate;animation-timing-function:ease-in}
+  .confetti i:nth-child(even) {--drift:-26px}
+}
+@keyframes celebrate {
+  0% {transform:translate(0,0) rotate(0)}
+  50% {transform:translate(var(--drift,26px),160px) rotate(320deg)}
+  100% {transform:translate(0,430px) rotate(680deg);opacity:.3}
+}

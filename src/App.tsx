@@ -1,3 +1,7 @@
+import { Profile } from './Profile';
+import { ApiError, request, message } from './data/api';
+import { currentId, userKey, logout, type Account } from './data/accounts';
+import { Auth, Welcome, Calibration } from './Access';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Menu, Trash2 } from 'lucide-react';
 import { Topics, Explanation, readExplanation } from './StudyNotes';
@@ -6,7 +10,7 @@ import { BubbleTrail } from './BubbleTrail';
 import { sessionRepository } from './data/sessionRepository';
 import type { DistractionType, StudySession } from './types';
 
-type Route = { page: 'setup' } | { page: 'home' } | { page: 'journal' } | { page: 'detail'; id: string };
+type Route = { page: 'profile' } | { page: 'setup' } | { page: 'home' } | { page: 'journal' } | { page: 'detail'; id: string };
 
 const categoryLabels: Record<DistractionType, string> = {
   lookedDown: 'Looked down', turnedSide: 'Turned left or right',
@@ -23,6 +27,7 @@ const colors = ['mint', 'blue', 'peach', 'mint'];
 
 function parseRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, '');
+  if (hash === 'profile') return { page: 'profile' };
   if (hash === 'session') return { page: 'setup' };
   if (hash.startsWith('journal/')) return { page: 'detail', id: hash.slice('journal/'.length) };
   if (hash.split('?')[0] === 'journal') return { page: 'journal' };
@@ -48,16 +53,16 @@ function duration(minutes: number) {
   return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + 'm';
 }
 
-function Header({ page }: { page: Route['page'] }) {
+function Header({ page, name }: { page: Route['page']; name: string }) {
   const [open, setOpen] = useState(false);
   return <header className="site-header"><div className="header-inner">
     <button className="brand" onClick={() => navigate('/')} aria-label="PUKU home"><span>PUKU</span></button>
     <nav className={open ? 'primary-nav open' : 'primary-nav'} aria-label="Primary navigation">
       <button className={page === 'home' ? 'active' : ''} onClick={() => { navigate('/'); setOpen(false); }}>Home</button>
-      <button className={page !== 'home' ? 'active' : ''} onClick={() => { navigate('/journal'); setOpen(false); }}>Journal</button>
-      <button disabled title="Profile screen is coming next">Profile</button>
+      <button className={page === 'journal' || page === 'detail' ? 'active' : ''} onClick={() => { navigate('/journal'); setOpen(false); }}>Journal</button>
+      <button className={page === 'profile' ? 'active' : ''} onClick={() => { navigate('/profile'); setOpen(false); }}>Profile</button>
     </nav>
-    <div className="header-actions"><span className="avatar" title="Demo profile">A</span><button className="mobile-menu icon-button" onClick={() => setOpen(!open)} aria-label="Toggle menu"><Menu size={21}/></button></div>
+    <div className="header-actions"><button className="avatar" aria-label="Open profile" onClick={() => { navigate('/profile'); setOpen(false); }}>{Array.from(name)[0].toUpperCase()}</button><button className="mobile-menu icon-button" onClick={() => setOpen(!open)} aria-label="Toggle menu"><Menu size={21}/></button></div>
   </div></header>;
 }
 
@@ -129,7 +134,7 @@ function SessionRow({ session, index, recent }: { session: StudySession; index: 
   </button>;
 }
 
-function Home({ sessions }: { sessions: StudySession[] }) {
+function Home({ sessions, name }: { sessions: StudySession[]; name: string }) {
   const [selected, setToday] = useState(localDay);
   const [month, setMonth] = useState(() => dateValue(selected));
   useEffect(() => {
@@ -153,7 +158,7 @@ function Home({ sessions }: { sessions: StudySession[] }) {
     <div className="hero">
       <div className="hero-copy">
         <time dateTime={selected}>{dateValue(selected).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</time>
-        <h1>Good afternoon, <em>Angel!</em></h1>
+        <h1>Good afternoon, <em>{name.split(/\s+/)[0]}!</em></h1>
         <button className="button start" onClick={() => navigate('/session')}>Start study session <span aria-hidden="true">↗</span></button>
       </div>
       <div className="mascot" aria-hidden="true" />
@@ -176,18 +181,25 @@ function Journal({ sessions }: { sessions: StudySession[] }) {
   </main>;
 }
 
-function Detail({ session, onChanged }: { session: StudySession; onChanged: () => void }) {
+function Detail({ session, onChanged }: { session: StudySession; onChanged: (updated?: StudySession) => void }) {
   const confirmation = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
   const away = Math.max(0, session.durationMinutes - session.onScreenMinutes);
   const max = Math.max(Object.values(session.distractions).reduce((sum, count) => sum + count, 0), 1);
-  const remove = () => { sessionRepository.remove(session.id); onChanged(); navigate('/journal?date=' + session.date); };
+  const [failure, setFailure] = useState('');
+  async function remove() {
+    try {
+      await sessionRepository.remove(session.id);
+      onChanged();
+      navigate('/journal?date=' + session.date);
+    } catch (error) { setFailure(message(error)); }
+  }
   const [hours, minutes, seconds = 0] = session.startedAt.split(':').map(Number);
   const end = session.endedAt ?? new Date(Date.UTC(2000, 0, 1, hours, minutes, seconds + Math.round(session.durationMinutes * 60)))
     .toISOString().slice(11, 11 + session.startedAt.length);
-  if (editing) return <Reflection session={session} cancel={() => setEditing(false)} save={fields => {
-    sessionRepository.update(session.id, fields);
-    onChanged();
+  if (editing) return <Reflection session={session} cancel={() => setEditing(false)} save={async fields => {
+    const updated = await sessionRepository.update(session.id, fields);
+    onChanged(updated);
     setEditing(false);
   }}/>;
   return <main className="page detail-page"><BubbleTrail/><button className="back-link" onClick={() => navigate('/journal?date=' + session.date)}><ArrowLeft size={16}/> Back to journal</button><div className="detail-top"><div><span className="eyebrow">{dateValue(session.date).toLocaleDateString('en-GB', {dateStyle:'full'})} · {session.startedAt.slice(0,5)}–{end.slice(0,5)}</span><h1>{session.topic}</h1></div><div className="detail-actions"><button className="button secondary" onClick={() => setEditing(true)}>Edit entry</button><button className="delete-icon" aria-label="Delete entry" title="Delete entry" onClick={() => confirmation.current?.showModal()}><Trash2 size={21}/></button></div></div>
@@ -198,6 +210,7 @@ function Detail({ session, onChanged }: { session: StudySession; onChanged: () =
       <section className="distraction-card"><h2>Detected distractions</h2>{session.untracked ? <p className="card-note">Attention tracking was off for this session.</p> : <>{(Object.keys(categoryLabels) as DistractionType[]).map((key) => <div className="distraction-item" key={key}><div className="distraction-label"><span>{categoryLabels[key]}</span><strong>{session.distractions[key]}</strong></div><div className="bar-track"><span style={{width:`${session.distractions[key]/max*100}%`}} /></div></div>)}<p className="card-note">Estimates from head position and gaze. They may not be exact.</p></>}</section></div>
     <dialog className="confirm-modal" ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description">
       <div className="plead" aria-hidden="true"/>
+      {failure && <p role="alert">{failure}</p>}
       <h2 id="delete-title">Delete this entry?</h2>
       <p id="delete-description">Your reflection and session statistics will be removed. This cannot be undone.</p>
       <div className="modal-actions">
@@ -236,10 +249,12 @@ function Summary({ session, next }: { session: StudySession; next: () => void })
 
 type EntryFields = Pick<StudySession, 'studied' | 'rating' | 'distractedBy' | 'reflection' | 'reflectionHtml'>;
 function Reflection({ session, save, cancel }: {
-  session: StudySession; save: (fields: EntryFields) => void; cancel?: () => void;
+  session: StudySession; save: (fields: EntryFields) => Promise<void>; cancel?: () => void;
 }) {
   const [rating, setRating] = useState(session.rating);
   const [choices, setChoices] = useState(session.distractedBy);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
   const [submitted, setSubmitted] = useState(false);
   function toggleChoice(item: string) {
     setChoices(previous => {
@@ -259,10 +274,14 @@ function Reflection({ session, save, cancel }: {
           return;
         }
         const data = new FormData(event.currentTarget);
+        setBusy(true);
         save({
           studied: data.getAll('topic').map(value => String(value).trim()).filter(Boolean).join('\n'),
           rating, distractedBy: choices,
           ...readExplanation(editor.current!)
+        }).catch(error => {
+          setFailure(message(error));
+          setBusy(false);
         });
       }}>
         <div className="post-title">
@@ -291,37 +310,99 @@ function Reflection({ session, save, cancel }: {
         </fieldset>
         </div>
         <Explanation session={session} editor={editor}/>
+        {failure && <p role="alert">{failure}</p>}
         <div className="post-actions">
           {cancel && <button type="button" className="button outline" onClick={cancel}>Cancel</button>}
-          <button className="button secondary">{cancel ? 'Save changes' : 'Save entry'}</button>
+          <button disabled={busy} className="button secondary">{cancel ? 'Save changes' : 'Save entry'}</button>
         </div>
     </form>
   </main>;
 }
 
 type Pending = { step: 'summary' | 'reflect'; session: StudySession };
-const pendingKey = 'puku-pending-session';
+
 
 export function App() {
+  const [id, setId] = useState(currentId);
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    function sync() {
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  function enter(next: string | null, path: string) {
+    if (next) sessionStorage.setItem('puku-user', next);
+    else sessionStorage.removeItem('puku-user');
+    history.replaceState(null, '', '#' + path);
+    setId(next);
+    setHash(location.hash);
+    window.scrollTo(0, 0);
+  }
+
+  if (!id) return <Auth key={hash} signup={hash === '#/register'} enter={enter}/>;
+  return <SignedIn key={id} hash={hash} enter={enter} id={id}/>;
+}
+
+function SignedIn({id, hash, enter}: {
+  id: string; hash: string; enter: (next: string | null, path: string) => void;
+}) {
+  const [account, setAccount] = useState<Account>();
+  const [sessions, setSessions] = useState<StudySession[]>([]);
+  const [failure, setFailure] = useState('');
+  useEffect(() => {
+    let stale = false;
+    Promise.all([request<Account>('me'), sessionRepository.list()])
+      .then(([profile, rows]) => {
+        if (stale) return;
+        setAccount(profile);
+        setSessions(rows);
+      }).catch(error => {
+        if (stale) return;
+        if (error instanceof ApiError && error.status === 401) {
+          sessionStorage.removeItem('puku-token');
+          enter(null, '/login');
+        } else setFailure(message(error));
+      });
+    return () => { stale = true; };
+  }, [id]);
+
+  async function leave() {
+    try { await logout(); }
+    catch { window.alert('Signed out on this device. The server could not confirm logout.'); }
+    enter(null, '/login');
+  }
+
+  const pendingKey = userKey('puku-pending-session');
   const [pending, setPending] = useState<Pending | null>(() => JSON.parse(sessionStorage.getItem(pendingKey) || 'null'));
+  if (!account) return <main className="walkthrough">
+    <p role="status">{failure || 'Loading PUKU…'}</p>
+    {failure && <><button className="button dark" onClick={() => location.reload()}>Try again</button>
+      <button onClick={leave}>Log out</button></>}
+  </main>;
+  if (hash === '#/welcome') return <Welcome name={account.name}/>;
+  if (hash.split('?')[0] === '#/calibration') {
+    return <Calibration profile={hash.endsWith('?from=profile')} finish={path => enter(id, path)}/>;
+  }
   function showStep(step: Pending['step'], session: StudySession) {
     sessionStorage.setItem(pendingKey, JSON.stringify({step, session}));
     setPending({step, session});
     window.scrollTo(0, 0);
   }
-  const [route, setRoute] = useState<Route>(parseRoute);
-  const [sessions, setSessions] = useState(() => sessionRepository.list());
-  useEffect(() => { const sync = () => setRoute(parseRoute()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
-  const session = useMemo(() => 'id' in route ? sessions.find((s) => s.id === route.id) : undefined, [route, sessions]);
+  const route = parseRoute();
+  const session = 'id' in route ? sessions.find(s => s.id === route.id) : undefined;
   if (pending) {
     const draft = pending.session;
     if (pending.step === 'summary') return <Summary session={draft} next={() => showStep('reflect', draft)}/>;
-    return <Reflection session={draft} save={fields => {
-      sessionRepository.add({...draft, ...fields});
+    return <Reflection session={draft} save={async fields => {
+      const entry = {...draft, ...fields};
+      await sessionRepository.add(entry);
       sessionStorage.removeItem(pendingKey);
       history.replaceState(null, '', '#/journal?date=' + draft.date);
-      setRoute(parseRoute());
-      setSessions(sessionRepository.list());
+      setSessions(rows => [entry, ...rows]);
       setPending(null);
       window.scrollTo(0, 0);
     }}/>;
@@ -335,5 +416,7 @@ export function App() {
       studied: '', rating: '', distractedBy: [], reflection: ''
     });
   }}/>;
-  return <><Header page={route.page}/>{route.page === 'home' ? <Home sessions={sessions}/> : route.page === 'journal' ? <Journal sessions={sessions}/> : session ? <Detail key={session.id} session={session} onChanged={() => setSessions(sessionRepository.list())}/> : <main className="page not-found"><h1>Entry not found</h1><p>It may have been deleted.</p><button className="button dark" onClick={() => navigate('/journal')}>Back to journal</button></main>}</>;
+  return <><Header page={route.page} name={account.name}/>{route.page === 'profile' ? <Profile logout={leave} account={account} onSave={setAccount}/> : route.page === 'home' ? <Home sessions={sessions} name={account.name}/> : route.page === 'journal' ? <Journal sessions={sessions}/> : session ? <Detail key={session.id} session={session} onChanged={updated => setSessions(rows => updated
+    ? rows.map(row => row.id === updated.id ? updated : row)
+    : rows.filter(row => row.id !== session.id))}/> : <main className="page not-found"><h1>Entry not found</h1><p>It may have been deleted.</p><button className="button dark" onClick={() => navigate('/journal')}>Back to journal</button></main>}</>;
 }
