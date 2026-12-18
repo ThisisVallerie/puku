@@ -8,8 +8,6 @@ export interface StudySession {
   topic: string;
   durationMinutes: number;
   untracked?: boolean;
-  drowsyMinutes?: number;
-  drowsyEpisodes?: number;
   onScreenMinutes: number;
   reminders: number;
   distractions: Record<DistractionType, number>;

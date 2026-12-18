@@ -195,7 +195,7 @@ function Detail({ session, onChanged }: { session: StudySession; onChanged: () =
     <div className="detail-lower"><section className="reflection-card"><div className="detail-field"><h3>What did you study?</h3>{session.studied ? <ul className="studied-list">
         {session.studied.split('\n').filter(topic => topic.trim()).map((topic, index) => <li key={index}>{topic}</li>)}
       </ul> : <p>No study notes recorded.</p>}</div><div className="detail-field"><h3>How was your study session?</h3><p>{session.rating || 'No rating recorded.'}</p></div><div className="detail-field"><h3>What distracted you?</h3><p>{session.distractedBy.length ? session.distractedBy.join(', ') : 'Nothing recorded.'}</p></div><div className="detail-field"><h3>Explain what you studied</h3><Explanation session={session}/></div></section>
-      <section className="distraction-card"><h2>Detected distractions</h2>{session.untracked ? <p className="card-note">Attention tracking was off for this session.</p> : <>{(Object.keys(categoryLabels) as DistractionType[]).map((key) => <div className="distraction-item" key={key}><div className="distraction-label"><span>{categoryLabels[key]}</span><strong>{session.distractions[key]}</strong></div><div className="bar-track"><span style={{width:`${session.distractions[key]/max*100}%`}} /></div></div>)}{session.drowsyEpisodes ? <p className="card-note">Signs of drowsiness: {session.drowsyEpisodes} time{session.drowsyEpisodes > 1 ? 's' : ''} (about {duration(session.drowsyMinutes ?? 0)}).</p> : null}<p className="card-note">Estimates from head position and gaze. They may not be exact.</p></>}</section></div>
+      <section className="distraction-card"><h2>Detected distractions</h2>{session.untracked ? <p className="card-note">Attention tracking was off for this session.</p> : <>{(Object.keys(categoryLabels) as DistractionType[]).map((key) => <div className="distraction-item" key={key}><div className="distraction-label"><span>{categoryLabels[key]}</span><strong>{session.distractions[key]}</strong></div><div className="bar-track"><span style={{width:`${session.distractions[key]/max*100}%`}} /></div></div>)}<p className="card-note">Estimates from head position and gaze. They may not be exact.</p></>}</section></div>
     <dialog className="confirm-modal" ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description">
       <div className="plead" aria-hidden="true"/>
       <h2 id="delete-title">Delete this entry?</h2>
@@ -326,18 +326,12 @@ export function App() {
       window.scrollTo(0, 0);
     }}/>;
   }
-  if (route.page === 'setup') return <SessionSetup onCancel={() => navigate('/')} onFinish={(topic, start, seconds, end, stats) => {
+  if (route.page === 'setup') return <SessionSetup onCancel={() => navigate('/')} onFinish={(topic, start, seconds, end) => {
     const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
-    const durationMinutes = seconds / 60;
-    // Jika pelacakan tidak pernah berjalan (kamera/kalibrasi tidak dipakai), sesi ditandai "untracked".
-    const tracked = stats.used && stats.trackedMs > 0;
-    const onScreenMinutes = tracked ? durationMinutes * Math.min(1, stats.focusedMs / stats.trackedMs) : 0;
-    const drowsyMinutes = tracked ? durationMinutes * Math.min(1, stats.drowsyMs / stats.trackedMs) : 0;
     showStep('summary', {
       id, topic, date: localDay(start), startedAt: start.toTimeString().slice(0,8), endedAt: end.toTimeString().slice(0,8),
-      durationMinutes, untracked: !tracked, onScreenMinutes, reminders: tracked ? stats.reminders : 0,
-      distractions: tracked ? { ...stats.distractions } : { lookedDown: 0, turnedSide: 0, lookedUp: 0, eyesAway: 0 },
-      drowsyMinutes: tracked ? drowsyMinutes : undefined, drowsyEpisodes: tracked ? stats.drowsyEpisodes : undefined,
+      durationMinutes: seconds / 60, untracked: true, onScreenMinutes: 0, reminders: 0,
+      distractions: { lookedDown: 0, turnedSide: 0, lookedUp: 0, eyesAway: 0 },
       studied: '', rating: '', distractedBy: [], reflection: ''
     });
   }}/>;

@@ -1,14 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
-import { BellRing, Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import { FocusTracker } from './FocusTracker';
-import { createTrackingStats, type ReminderKind, type TrackingStats } from './tracking';
+import { BellRing, Pause, Play, Video, Volume2, VolumeX } from 'lucide-react';
+
+function CameraPreview() {
+  const [enabled, setEnabled] = useState(false);
+  const [error, setError] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let closed = false;
+    let stream: MediaStream | undefined;
+    async function connect() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: true, audio: false});
+        if (closed) stream.getTracks().forEach(track => track.stop());
+        else if (video.current) video.current.srcObject = stream;
+      } catch {
+        if (!closed) {
+          setEnabled(false);
+          setError(true);
+        }
+      }
+    }
+    connect();
+    return () => {
+      closed = true;
+      stream?.getTracks().forEach(track => track.stop());
+    };
+  }, [enabled]);
+
+  return <aside className="camera">
+    <span>Camera preview</span>
+    {enabled ? <video ref={video} autoPlay muted playsInline /> : <Video size={27} />}
+    {error && <small>Camera unavailable. Check permissions.</small>}
+    <button onClick={() => { setError(false); setEnabled(!enabled); }}>
+      {enabled ? 'Hide preview' : 'Enable camera'}
+    </button>
+  </aside>;
+}
 
 const sounds = [
   { id: 'bubble', name: 'Bubble Pop', url: new URL('../circus-bubble-pop.mp3', import.meta.url).href },
   { id: 'keypad', name: 'Keypad', url: new URL('../mocor-os-keypad-sound.mp3', import.meta.url).href }
 ];
 
-function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }) {
+function Notifications() {
   const [choice, setChoice] = useState(() => localStorage.getItem('puku-sound') || 'bubble');
   const audio = useRef<HTMLAudioElement>(null);
   const repeat = useRef<number | undefined>(undefined);
@@ -47,27 +83,18 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
     localStorage.setItem('puku-volume', String(level));
   }
 
-  function showReminder() {
-    if (settings.current) settings.current.open = false;
-    if (dialog.current?.open) return;
-    dialog.current?.showModal();
-    setUnavailable(false);
-    playReminder();
-    window.clearInterval(repeat.current);
-    repeat.current = window.setInterval(playReminder, 2500);
-  }
-
-  // Pengingat otomatis dari pelacak fokus: setiap angka signal bertambah, tampilkan pengingat.
-  useEffect(() => {
-    if (signal.n > 0) showReminder();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signal.n]);
-
   const sound = volume ? <Volume2 size={21}/> : <VolumeX size={21}/>;
   const toggle = () => changeVolume(volume ? 0 : previous.current);
   return <div className="sound-tools">
     <audio ref={audio} preload="auto" src={(sounds.find(item => item.id === choice) ?? sounds[0]).url}/>
-    <button className="sample" onClick={showReminder}><BellRing size={17}/>Sample reminder</button>
+    <button className="sample" onClick={() => {
+      settings.current!.open = false;
+      dialog.current?.showModal();
+      setUnavailable(false);
+      playReminder();
+      window.clearInterval(repeat.current);
+      repeat.current = window.setInterval(playReminder, 2500);
+    }}><BellRing size={17}/>Sample reminder</button>
     <details ref={settings} onKeyDown={e => {
       if (e.key === 'Escape') {
         e.currentTarget.open = false;
@@ -102,10 +129,8 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
         audio.current?.pause();
       }}>
       <div className="reminder-fish" aria-hidden="true"/>
-      <h2 id="reminder-title">{signal.kind === 'drowsy' ? 'Feeling sleepy?' : 'Still with me?'}</h2>
-      <p>{signal.kind === 'drowsy'
-        ? 'Try a short stretch, some water, or a quick break.'
-        : 'Look back at your screen when you’re ready.'}</p>
+      <h2 id="reminder-title">Still with me?</h2>
+      <p>Look back at your screen when you’re ready.</p>
       <small>Click outside or press Esc to dismiss.</small>
       {unavailable && <p role="status">Unable to play this reminder sound.</p>}
     </dialog>
@@ -120,7 +145,7 @@ type Props = {
   topic: string;
   start: Date;
   limit: number;
-  onFinish: (topic: string, start: Date, seconds: number, end: Date, stats: TrackingStats) => void;
+  onFinish: (topic: string, start: Date, seconds: number, end: Date) => void;
 };
 
 export function ActiveSession({ topic, start, limit, onFinish }: Props) {
@@ -129,24 +154,9 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
   const [banked, setBanked] = useState(0);
   const [now, setNow] = useState(start.getTime());
   const paused = anchor === null;
-  const statsRef = useRef<TrackingStats>(createTrackingStats());
-  const [alertSignal, setAlertSignal] = useState<{ n: number; kind: ReminderKind }>({ n: 0, kind: 'distracted' });
-  const [trackingOn, setTrackingOn] = useState(false);
   const timer = Number.isFinite(limit);
   const elapsed = Math.floor((banked + (paused ? 0 : now - anchor)) / 1000);
   const done = elapsed >= limit;
-  function remind(kind: ReminderKind) {
-    setAlertSignal(previous => ({ n: previous.n + 1, kind }));
-    // Jika tab sedang tidak terlihat, tampilkan juga notifikasi sistem (butuh izin dari pengguna).
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      const note = new Notification('PUKU', {
-        body: kind === 'drowsy' ? 'Feeling sleepy? Take a short break.' : 'Still with me? Come back to your study session.',
-        tag: 'puku-reminder'
-      });
-      note.onclick = () => { window.focus(); note.close(); };
-    }
-  }
-
   const display = timer ? Math.max(0, limit - elapsed) : elapsed;
 
   useEffect(() => {
@@ -159,7 +169,7 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
   useEffect(() => {
     if (!done || completed.current) return;
     completed.current = true;
-    onFinish(topic, start, limit, new Date((anchor ?? now) + limit * 1000 - banked), statsRef.current);
+    onFinish(topic, start, limit, new Date((anchor ?? now) + limit * 1000 - banked));
   }, [done, anchor, banked, limit, now, onFinish, start, topic]);
 
   function togglePause() {
@@ -175,19 +185,19 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
     const time = Date.now();
     const active = banked + (paused ? 0 : time - anchor);
     const end = timer && active >= limit * 1000 && !paused ? time - (active - limit * 1000) : time;
-    onFinish(topic, start, Math.min(limit, Math.floor(active / 1000)), new Date(end), statsRef.current);
+    onFinish(topic, start, Math.min(limit, Math.floor(active / 1000)), new Date(end));
   }
 
   return <div className={paused ? 'setup active-session resting' : 'setup active-session'}>
     <div className="current-lines" aria-hidden="true"/>
     <header className="header-inner">
       <span className="brand">PUKU</span>
-      <Notifications signal={alertSignal}/>
+      <Notifications/>
     </header>
     <main>
       <section className={paused ? 'clock paused' : 'clock'}>
         <div className="session-state" role="status">
-          {done ? 'Session complete' : paused ? 'Session paused' : trackingOn ? 'Session active · Tracking on' : 'Session active · Tracking off'}
+          {done ? 'Session complete' : paused ? 'Session paused' : 'Session active · Tracking off'}
         </div>
         <h1>{topic}</h1>
         <div className="dial">
@@ -207,8 +217,7 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
           {!done && <button className="button end-session" onClick={finish}>End session</button>}
         </div>
       </section>
-      {!done && <FocusTracker active={!paused} statsRef={statsRef}
-        onReminder={remind} onTrackingChange={setTrackingOn}/>}
+      {!paused && !done && <CameraPreview/>}
     </main>
   </div>;
 }
