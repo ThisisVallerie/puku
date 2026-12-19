@@ -117,3 +117,20 @@
   .sample {font-size:13px;gap:5px;padding:0 10px}
   .clock-actions .button {font-size:14px;gap:5px}
 }
+
+/* Pelacak fokus (kamera + kalibrasi) */
+.camera.tracker {width:clamp(220px,22vw,300px)}
+.tracker-stage {position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#0b1d2b}
+.tracker-stage video {width:100%;height:100%;object-fit:cover;transform:scaleX(-1);border-radius:0}
+.tracker-stage canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tracker-off {position:absolute;inset:0;display:grid;place-items:center}
+.tracker-calibration {display:grid;gap:8px;justify-items:center;width:100%}
+.tracker-buttons {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.camera button:disabled {opacity:.45;cursor:not-allowed}
+.camera button {display:inline-flex;align-items:center;gap:6px}
+.tracker-label {font-size:20px}
+.tracker-label.focused {color:#7be0a9}
+.tracker-label.distracted {color:#ffb17a}
+.tracker-label.drowsy {color:#ffd86b}
+.camera small {opacity:.85}
+.camera.tracker:not(:has(video)) span {display:inline}

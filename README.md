@@ -7,8 +7,8 @@ React + TypeScript starter for the `-FINAL` Figma screens. This first milestone 
 From this folder:
 
 ```powershell
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 Open the local URL printed by Vite. Use `npm.cmd run build` to type-check and build for production. `npm.cmd` works in PowerShell even when its script execution policy blocks `npm.ps1`.

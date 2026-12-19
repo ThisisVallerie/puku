@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ActiveSession } from './ActiveSession';
 import { X } from 'lucide-react';
+import type { TrackingStats } from './tracking';
 import './session.css';
 
 type Props = {
   onCancel: () => void;
-  onFinish: (topic: string, start: Date, seconds: number, end: Date) => void;
+  onFinish: (topic: string, start: Date, seconds: number, end: Date, stats: TrackingStats) => void;
 };
 
 export function SessionSetup({ onCancel, onFinish }: Props) {

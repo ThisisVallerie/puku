@@ -3,10 +3,12 @@ import { ArrowLeft, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, 
 import { Topics, Explanation, readExplanation } from './StudyNotes';
 import { SessionSetup } from './SessionSetup';
 import { BubbleTrail } from './BubbleTrail';
+import { Profile } from './Profile';
+import { loadSettings, saveSettings } from './settings';
 import { sessionRepository } from './data/sessionRepository';
 import type { DistractionType, StudySession } from './types';
 
-type Route = { page: 'setup' } | { page: 'home' } | { page: 'journal' } | { page: 'detail'; id: string };
+type Route = { page: 'setup' } | { page: 'home' } | { page: 'journal' } | { page: 'profile' } | { page: 'detail'; id: string };
 
 const categoryLabels: Record<DistractionType, string> = {
   lookedDown: 'Looked down', turnedSide: 'Turned left or right',
@@ -26,6 +28,7 @@ function parseRoute(): Route {
   if (hash === 'session') return { page: 'setup' };
   if (hash.startsWith('journal/')) return { page: 'detail', id: hash.slice('journal/'.length) };
   if (hash.split('?')[0] === 'journal') return { page: 'journal' };
+  if (hash === 'profile') return { page: 'profile' };
   return { page: 'home' };
 }
 
@@ -48,16 +51,16 @@ function duration(minutes: number) {
   return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + 'm';
 }
 
-function Header({ page }: { page: Route['page'] }) {
+function Header({ page, name }: { page: Route['page']; name: string }) {
   const [open, setOpen] = useState(false);
   return <header className="site-header"><div className="header-inner">
     <button className="brand" onClick={() => navigate('/')} aria-label="PUKU home"><span>PUKU</span></button>
     <nav className={open ? 'primary-nav open' : 'primary-nav'} aria-label="Primary navigation">
       <button className={page === 'home' ? 'active' : ''} onClick={() => { navigate('/'); setOpen(false); }}>Home</button>
-      <button className={page !== 'home' ? 'active' : ''} onClick={() => { navigate('/journal'); setOpen(false); }}>Journal</button>
-      <button disabled title="Profile screen is coming next">Profile</button>
+      <button className={page === 'journal' || page === 'detail' ? 'active' : ''} onClick={() => { navigate('/journal'); setOpen(false); }}>Journal</button>
+      <button className={page === 'profile' ? 'active' : ''} onClick={() => { navigate('/profile'); setOpen(false); }}>Profile</button>
     </nav>
-    <div className="header-actions"><span className="avatar" title="Demo profile">A</span><button className="mobile-menu icon-button" onClick={() => setOpen(!open)} aria-label="Toggle menu"><Menu size={21}/></button></div>
+    <div className="header-actions"><button className="avatar" title="Profile" aria-label="Open profile" onClick={() => navigate('/profile')}>{name.charAt(0).toUpperCase()}</button><button className="mobile-menu icon-button" onClick={() => setOpen(!open)} aria-label="Toggle menu"><Menu size={21}/></button></div>
   </div></header>;
 }
 
@@ -129,7 +132,7 @@ function SessionRow({ session, index, recent }: { session: StudySession; index: 
   </button>;
 }
 
-function Home({ sessions }: { sessions: StudySession[] }) {
+function Home({ sessions, name }: { sessions: StudySession[]; name: string }) {
   const [selected, setToday] = useState(localDay);
   const [month, setMonth] = useState(() => dateValue(selected));
   useEffect(() => {
@@ -153,7 +156,7 @@ function Home({ sessions }: { sessions: StudySession[] }) {
     <div className="hero">
       <div className="hero-copy">
         <time dateTime={selected}>{dateValue(selected).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</time>
-        <h1>Good afternoon, <em>Angel!</em></h1>
+        <h1>Good afternoon, <em>{name}!</em></h1>
         <button className="button start" onClick={() => navigate('/session')}>Start study session <span aria-hidden="true">↗</span></button>
       </div>
       <div className="mascot" aria-hidden="true" />
@@ -195,7 +198,7 @@ function Detail({ session, onChanged }: { session: StudySession; onChanged: () =
     <div className="detail-lower"><section className="reflection-card"><div className="detail-field"><h3>What did you study?</h3>{session.studied ? <ul className="studied-list">
         {session.studied.split('\n').filter(topic => topic.trim()).map((topic, index) => <li key={index}>{topic}</li>)}
       </ul> : <p>No study notes recorded.</p>}</div><div className="detail-field"><h3>How was your study session?</h3><p>{session.rating || 'No rating recorded.'}</p></div><div className="detail-field"><h3>What distracted you?</h3><p>{session.distractedBy.length ? session.distractedBy.join(', ') : 'Nothing recorded.'}</p></div><div className="detail-field"><h3>Explain what you studied</h3><Explanation session={session}/></div></section>
-      <section className="distraction-card"><h2>Detected distractions</h2>{session.untracked ? <p className="card-note">Attention tracking was off for this session.</p> : <>{(Object.keys(categoryLabels) as DistractionType[]).map((key) => <div className="distraction-item" key={key}><div className="distraction-label"><span>{categoryLabels[key]}</span><strong>{session.distractions[key]}</strong></div><div className="bar-track"><span style={{width:`${session.distractions[key]/max*100}%`}} /></div></div>)}<p className="card-note">Estimates from head position and gaze. They may not be exact.</p></>}</section></div>
+      <section className="distraction-card"><h2>Detected distractions</h2>{session.untracked ? <p className="card-note">Attention tracking was off for this session.</p> : <>{(Object.keys(categoryLabels) as DistractionType[]).map((key) => <div className="distraction-item" key={key}><div className="distraction-label"><span>{categoryLabels[key]}</span><strong>{session.distractions[key]}</strong></div><div className="bar-track"><span style={{width:`${session.distractions[key]/max*100}%`}} /></div></div>)}{session.drowsyEpisodes ? <p className="card-note">Signs of drowsiness: {session.drowsyEpisodes} time{session.drowsyEpisodes > 1 ? 's' : ''} (about {duration(session.drowsyMinutes ?? 0)}).</p> : null}<p className="card-note">Estimates from head position and gaze. They may not be exact.</p></>}</section></div>
     <dialog className="confirm-modal" ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description">
       <div className="plead" aria-hidden="true"/>
       <h2 id="delete-title">Delete this entry?</h2>
@@ -311,6 +314,7 @@ export function App() {
   }
   const [route, setRoute] = useState<Route>(parseRoute);
   const [sessions, setSessions] = useState(() => sessionRepository.list());
+  const [settings, setSettings] = useState(loadSettings);
   useEffect(() => { const sync = () => setRoute(parseRoute()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const session = useMemo(() => 'id' in route ? sessions.find((s) => s.id === route.id) : undefined, [route, sessions]);
   if (pending) {
@@ -326,14 +330,20 @@ export function App() {
       window.scrollTo(0, 0);
     }}/>;
   }
-  if (route.page === 'setup') return <SessionSetup onCancel={() => navigate('/')} onFinish={(topic, start, seconds, end) => {
+  if (route.page === 'setup') return <SessionSetup onCancel={() => navigate('/')} onFinish={(topic, start, seconds, end, stats) => {
     const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const durationMinutes = seconds / 60;
+    // Jika pelacakan tidak pernah berjalan (kamera/kalibrasi tidak dipakai), sesi ditandai "untracked".
+    const tracked = stats.used && stats.trackedMs > 0;
+    const onScreenMinutes = tracked ? durationMinutes * Math.min(1, stats.focusedMs / stats.trackedMs) : 0;
+    const drowsyMinutes = tracked ? durationMinutes * Math.min(1, stats.drowsyMs / stats.trackedMs) : 0;
     showStep('summary', {
       id, topic, date: localDay(start), startedAt: start.toTimeString().slice(0,8), endedAt: end.toTimeString().slice(0,8),
-      durationMinutes: seconds / 60, untracked: true, onScreenMinutes: 0, reminders: 0,
-      distractions: { lookedDown: 0, turnedSide: 0, lookedUp: 0, eyesAway: 0 },
+      durationMinutes, untracked: !tracked, onScreenMinutes, reminders: tracked ? stats.reminders : 0,
+      distractions: tracked ? { ...stats.distractions } : { lookedDown: 0, turnedSide: 0, lookedUp: 0, eyesAway: 0 },
+      drowsyMinutes: tracked ? drowsyMinutes : undefined, drowsyEpisodes: tracked ? stats.drowsyEpisodes : undefined,
       studied: '', rating: '', distractedBy: [], reflection: ''
     });
   }}/>;
-  return <><Header page={route.page}/>{route.page === 'home' ? <Home sessions={sessions}/> : route.page === 'journal' ? <Journal sessions={sessions}/> : session ? <Detail key={session.id} session={session} onChanged={() => setSessions(sessionRepository.list())}/> : <main className="page not-found"><h1>Entry not found</h1><p>It may have been deleted.</p><button className="button dark" onClick={() => navigate('/journal')}>Back to journal</button></main>}</>;
+  return <><Header page={route.page} name={settings.name}/>{route.page === 'home' ? <Home sessions={sessions} name={settings.name}/> : route.page === 'journal' ? <Journal sessions={sessions}/> : route.page === 'profile' ? <Profile sessions={sessions} settings={settings} onSave={next => { saveSettings(next); setSettings(next); }}/> : session ? <Detail key={session.id} session={session} onChanged={() => setSessions(sessionRepository.list())}/> : <main className="page not-found"><h1>Entry not found</h1><p>It may have been deleted.</p><button className="button dark" onClick={() => navigate('/journal')}>Back to journal</button></main>}</>;
 }
