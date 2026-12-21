@@ -10,6 +10,11 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
     body: JSON.stringify(body)
   });
   const data = await response.json();
+  if (response.status === 401 && token && token === sessionStorage.getItem('puku-token')
+    && path !== 'login' && path !== 'register') {
+    sessionStorage.removeItem('puku-token');
+    window.dispatchEvent(new Event('puku-expired'));
+  }
   if (!response.ok) throw new ApiError(data.error, response.status);
   return data;
 }

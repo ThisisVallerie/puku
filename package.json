@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node server/start.mjs",
+    "backup": "node server/backup.mjs",
     "dev": "vite",
     "test": "node --test server/*.test.mjs",
     "build": "tsc -b && vite build",

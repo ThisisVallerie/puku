@@ -24,7 +24,7 @@ Tests use isolated databases. Preview runs the built frontend and the same API. 
 - New accounts save name, email and completed journal entries on the server. Logging in from another browser connected to the same server loads those entries. Refresh to see changes made elsewhere.
 - Sign in with a registered SQLite account. Browser-only accounts and guest journals are no longer accessible through the app. Their browser data is untouched.
 - Sound, volume, webcam controls and delay are per account and device. A pending session summary stays in the tab until the journal entry is saved. An active stopwatch or timer does not survive a reload.
-- The welcome and profile calibration demos run without a camera. For optional focus tracking, enable the camera during a session and complete live calibration. MediaPipe and XGBoost run in the browser using runtime files from jsDelivr. The journal stores estimated focus, distractions, drowsiness and reminder counts. The API receives no video or facial landmarks.
+- The profile calibration demo runs without a camera. For optional focus tracking, enable the camera during a session and complete live calibration. MediaPipe and XGBoost run in the browser using runtime files from jsDelivr. The journal stores estimated focus, distractions, drowsiness and reminder counts. The API receives no video or facial landmarks.
 
 ## Optional sample journal
 
@@ -74,8 +74,25 @@ Requests use JSON. Registration and login return `{user, token}`. The client kee
 | GET, POST | /api/sessions | List entries or save a completed StudySession |
 | GET, PATCH, DELETE | /api/sessions/:id | Read, edit or delete an entry |
 
-## Deployment boundary
+## Run the production build locally
 
-This is a local development setup. Keep the database private. Set `PUKU_DB` to choose a different SQLite file outside publicly served folders. For a file backup, stop the server first and copy the database directory including any SQLite sidecar files.
+Use Node 24. Install dependencies with `npm.cmd ci` on a fresh checkout. From the project directory run
 
-Before public deployment, run the API behind HTTPS with a production HTTP server, use persistent storage with tested backups, and add account recovery, email verification and a migration process. Keep Vite development and preview servers local.
+```powershell
+npm.cmd run build
+npm.cmd start
+```
+
+Open http://127.0.0.1:3000 and leave the terminal running. Stop with Ctrl+C. Rebuild and restart after code changes. The production server serves the built app and API together. Login and registration lead directly to Home. Each tab needs a valid session to see private pages.
+
+## Keep journals safe
+
+SQLite stores accounts and their journal entries together. The default file is `.puku/app.sqlite`. Keep this folder private and outside the build. The production server takes a snapshot on startup if today's is missing and checks hourly for a new UTC day. Seven weekday slots rotate in `.puku/backups`. Run `npm.cmd run backup` for an additional timestamped snapshot before moving hosts. Snapshots include private notes and password hashes and exclude login sessions. Keep a separate protected copy off the server. A local backup cannot protect against loss of the disk.
+
+To restore, stop the server, keep the original database and sidecars together, and copy a snapshot into a new empty private directory as `app.sqlite`. Set `PUKU_DB` to that new file before starting. Sign in and verify a known entry before retiring the original.
+
+## Hosting later
+
+Use one Node 24 instance behind HTTPS. Build with `npm ci && npm run build` and start with `npm start`. Mount a writable persistent volume at `/data` and set `PUKU_DB=/data/app.sqlite`. To migrate existing accounts and journals, securely transfer a fresh snapshot to that path before first boot. An empty volume starts with no accounts. Set `HOST=0.0.0.0` only behind the host's HTTPS proxy and use its assigned `PORT`. Use `/api/health` for a health check. Optionally point `PUKU_BACKUPS` at a second private volume. Never publish the database or backups in Git or dist.
+
+Before opening registration broadly, configure proxy rate limits and review email verification and account recovery. The built-in login limit uses the direct socket address, which can be shared by visitors behind a proxy.

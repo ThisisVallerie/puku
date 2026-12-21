@@ -84,8 +84,38 @@ test('accounts and sessions survive a database reopen', async () => {
     assert.equal(saved.topic,'History');
     assert.equal(saved.drowsyMinutes,0.25);
     assert.equal(saved.drowsyEpisodes,2);
+    const {snapshot} = await import('./backup.mjs');
+    const copy = await snapshot(db, temp, 'restore');
+    const restored = openDatabase(copy);
+    try {
+      assert.equal(restored.prepare('SELECT count(*) AS n FROM logins').get().n, 0);
+      const owner = await authenticate(restored, false, account);
+      assert.deepEqual(journal(restored, owner.user.id, 'GET', 'study-2'), saved);
+    } finally { restored.close(); }
   } finally {
     db.close();
     rmSync(temp, {recursive:true});
   }
+});
+
+test('production server only serves public files and checks private API requests', async t => {
+  const {productionServer} = await import('./production.mjs');
+  const {mkdtempSync, rmSync, writeFileSync} = await import('node:fs');
+  const {join} = await import('node:path');
+  const {tmpdir} = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'puku-www-'));
+  writeFileSync(join(dir, 'index.html'), 'PUKU');
+  writeFileSync(join(dir, 'private.sqlite'), 'private');
+  const db = openDatabase(':memory:');
+  const server = productionServer(db, dir);
+  t.after(() => { server.close(); db.close(); rmSync(dir, {recursive:true}); });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const get = path => fetch('http://127.0.0.1:' + server.address().port + path);
+  assert.equal(await (await get('/')).text(), 'PUKU');
+  assert.equal((await get('/private.sqlite')).status, 404);
+  assert.equal((await get('/.puku/app.sqlite')).status, 404);
+  assert.equal((await get('/api/me')).status, 401);
+  assert.equal((await get('/api/sessions')).status, 401);
+  assert.deepEqual(await (await get('/api/health')).json(), {ok:true});
 });

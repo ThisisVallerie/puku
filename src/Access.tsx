@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, ShieldCheck, Video } from 'lucide-react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 import { message } from './data/api';
 import { signIn } from './data/accounts';
 import './access.css';
@@ -29,7 +29,7 @@ export function Auth({ signup, enter }: { signup: boolean; enter: (id: string, p
           const { id, token } = await signIn(signup, { name: String(data.get('name') || '').trim(), email }, password);
           if (!form.current) return;
           sessionStorage.setItem('puku-token', token);
-          enter(id, signup ? '/welcome' : '/');
+          enter(id, '/');
         } catch (error) {
           setError(message(error));
         } finally {
@@ -55,21 +55,6 @@ export function Auth({ signup, enter }: { signup: boolean; enter: (id: string, p
         </p>
       </form>
     </section>
-  </main>;
-}
-
-export function Welcome({ name }: { name: string }) {
-  return <main className="walkthrough">
-    <div className="jump-fish" aria-hidden="true"/>
-    <h1>Welcome, {name.split(/\s+/)[0]}!</h1>
-    <p>Here’s what happens during a study session.</p>
-    <div className="welcome-cards">
-      <section><Eye/><h2>Stay focused</h2><p>Choose a timer or stopwatch. Try a sample reminder to hear your sound. Tracking starts off.</p></section>
-      <section><Video/><h2>You control the camera</h2><p>Enable the camera and calibrate during a session for focus reminders. The calibration demo skips camera access.</p></section>
-      <section><ShieldCheck/><h2>Your video stays private</h2><p>Camera previews stay on your device. Your journal stores study notes and session stats. Video never leaves your device.</p></section>
-    </div>
-    <a href="#/calibration" className="button start">Get started</a>
-    <small>Up next · A short face calibration demo</small>
   </main>;
 }
 

@@ -1,7 +1,7 @@
 import { Profile } from './Profile';
 import { ApiError, request, message } from './data/api';
 import { currentId, userKey, logout, type Account } from './data/accounts';
-import { Auth, Welcome, Calibration } from './Access';
+import { Auth, Calibration } from './Access';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Menu, Trash2 } from 'lucide-react';
 import { Topics, Explanation, readExplanation } from './StudyNotes';
@@ -326,12 +326,22 @@ export function App() {
   const [id, setId] = useState(currentId);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
+    if (!id && hash !== '#/login' && hash !== '#/register') enter(null, '/login');
+    if (id && ['#/login', '#/register', '#/welcome'].includes(hash)) enter(id, '/');
+  }, [id, hash]);
+
+  useEffect(() => {
     function sync() {
       setHash(location.hash);
       window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
+    function expired() { enter(null, '/login'); }
+    window.addEventListener('puku-expired', expired);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('puku-expired', expired);
+    };
   }, []);
 
   function enter(next: string | null, path: string) {
@@ -383,7 +393,6 @@ function SignedIn({id, hash, enter}: {
     {failure && <><button className="button dark" onClick={() => location.reload()}>Try again</button>
       <button onClick={leave}>Log out</button></>}
   </main>;
-  if (hash === '#/welcome') return <Welcome name={account.name}/>;
   if (hash.split('?')[0] === '#/calibration') {
     return <Calibration profile={hash.endsWith('?from=profile')} finish={path => enter(id, path)}/>;
   }
