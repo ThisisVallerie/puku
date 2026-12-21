@@ -17,6 +17,7 @@ const CONDITIONS = [
 
 const MIN_SAMPLES = 30;
 const SAMPLE_INTERVAL = 200;
+const STORAGE_KEY = "puku-calibration-v1";
 
 export default function useCalibration(faceFeatures) {
   const sessionRef = useRef(createCalibrationSession());
@@ -25,7 +26,9 @@ export default function useCalibration(faceFeatures) {
   const [conditionIndex, setConditionIndex] = useState(0);
   const [sampleCount, setSampleCount] = useState(0);
   const [isCollecting, setIsCollecting] = useState(false);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
+  });
   const [error, setError] = useState("");
 
   const currentCondition = CONDITIONS[conditionIndex];
@@ -82,6 +85,7 @@ export default function useCalibration(faceFeatures) {
     const calibrationResult = summarizeCalibrationSession(sessionRef.current);
 
     setResult(calibrationResult);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(calibrationResult)); } catch {}
   }
 
   function resetCalibration() {
@@ -91,6 +95,7 @@ export default function useCalibration(faceFeatures) {
     setSampleCount(0);
     setIsCollecting(false);
     setResult(null);
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
     setError("");
   }
 

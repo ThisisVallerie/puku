@@ -34,9 +34,10 @@ type Props = {
   statsRef: MutableRefObject<TrackingStats>;    // tempat hasil pelacakan dikumpulkan
   onReminder: (kind: ReminderKind) => void;     // dipanggil saat pop-up pengingat harus muncul
   onTrackingChange: (tracking: boolean) => void;
+  onCalibrationChange?: (calibrated: boolean) => void;
 };
 
-export function FocusTracker({ active, statsRef, onReminder, onTrackingChange }: Props) {
+export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, onCalibrationChange }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -115,6 +116,7 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange }:
   }, [faceFeatures, tracking, calibration.result]);
 
   useEffect(() => { onTrackingChange(tracking); }, [tracking, onTrackingChange]);
+  useEffect(() => { onCalibrationChange?.(calibrationValid); }, [calibrationValid, onCalibrationChange]);
 
   // Waktu terakhir ada data wajah baru (untuk mendeteksi deteksi yang macet).
   const lastFeatureAt = useRef(performance.now());
