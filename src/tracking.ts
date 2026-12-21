@@ -23,7 +23,6 @@ export function createTrackingStats(): TrackingStats {
 // Pengaturan waktu (milidetik). Ubah di sini jika ingin pengaturan lain.
 export const DISTRACTION_COUNT_MS = 5000;   // distracted/menjauh selama ini -> dicatat 1 kejadian di jurnal
 export const REMINDER_MS = 30000;           // bawaan; waktu sebenarnya dipilih pengguna di Profile (5/10/30 detik, lihat settings.ts)
-export const DROWSY_EPISODE_MS = 3000;      // drowsy selama ini -> dicatat 1 episode mengantuk
 export const DROWSY_CONFIRM_MS = 1500;    // prediksi drowsy harus bertahan selama ini (kedipan singkat diabaikan)
 export const RECOVER_MS = 1500;             // harus fokus selama ini agar hitungan mulai dari nol lagi
 

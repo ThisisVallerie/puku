@@ -9,7 +9,7 @@ import {
   createTemporalTracker, resetTemporalTracker, updateTemporalTracker
 } from './engine/features/temporalTracker';
 import {
-  CENTER_HEAD_POSE, COUNT_HIDDEN_TAB_AS_AWAY, DISTRACTION_COUNT_MS, DROWSY_EPISODE_MS, HEAD_TOLERANCE, RECOVER_MS,
+  CENTER_HEAD_POSE, COUNT_HIDDEN_TAB_AS_AWAY, DISTRACTION_COUNT_MS, HEAD_TOLERANCE, RECOVER_MS,
   DROWSY_CONFIRM_MS, ROLL_TOLERANCE_DEG, STALE_DETECTION_MS, type ReminderKind, type TrackingStats
 } from './tracking';
 import type { DistractionType } from './types';
@@ -74,7 +74,7 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
   }, [modelFeatures, faceFeatures, calibration, temporalState]);
 
   const model = usePukuModel(datasetFeatures, tracking && faceDetected) as any;
-  const rawLabel: string | null = model.prediction?.label ?? null;
+  const rawLabel: string | null = tracking && faceDetected ? model.prediction?.label ?? null : null;
 
   // Kedipan singkat tidak dianggap mengantuk: 'drowsy' baru berlaku jika bertahan DROWSY_CONFIRM_MS.
   const [label, setLabel] = useState<string | null>(null);
@@ -104,21 +104,21 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
   useEffect(() => { lastFeatureAt.current = performance.now(); }, [faceFeatures]);
 
   // Nilai terbaru untuk dibaca oleh penghitung (interval) tanpa membuatnya dibuat ulang.
-  const live = useRef({ tracking, faceDetected, label, faceState, tabHidden });
-  live.current = { tracking, faceDetected, label, faceState, tabHidden };
+  const live = useRef({ tracking, faceDetected, label, rawLabel, faceState, tabHidden });
+  live.current = { tracking, faceDetected, label, rawLabel, faceState, tabHidden };
   const reminderRef = useRef(onReminder);
   reminderRef.current = onReminder;
 
   // Penghitung statistik sesi: berjalan tiap 250 ms.
   useEffect(() => {
+    if (!tracking) return;
     const reminderMs = reminderDelay() * 1000;   // pilihan pengguna di Profile
     let last = performance.now();
-    let badSince: number | null = null;      // sejak kapan terus-menerus tidak fokus (distracted/menjauh/drowsy)
+    let pendingDrowsyMs = 0;
+    let badSince: number | null = null;
     let goodSince: number | null = null;
     let counted = false;                     // kejadian distraksi sudah dicatat?
     let alerted = false;                     // pop-up sudah dimunculkan?
-    let drowsySince: number | null = null;
-    let drowsyCounted = false;
 
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -126,49 +126,52 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
       last = now;
       const state = live.current;
 
-      if (!state.tracking) {
-        badSince = goodSince = drowsySince = null;
-        counted = alerted = drowsyCounted = false;
-        return;
-      }
+      if (!state.tracking) return;
 
       // Wajah tidak terlihat (atau deteksi macet) = menjauh dari layar. Jika wajah terlihat
       // tetapi prediksi belum ada, frame itu dilewati (tidak dihitung).
       const stalled = state.faceDetected && now - lastFeatureAt.current > STALE_DETECTION_MS;
       const awayFromScreen = (COUNT_HIDDEN_TAB_AS_AWAY && state.tabHidden) || !state.faceDetected || stalled;
-      const current = awayFromScreen ? 'away' : state.label;
+      // Hold samples until confirmed so a blink cannot trigger a pause or inflate drowsy time.
+      if (!awayFromScreen && state.rawLabel === 'drowsy' && state.label !== 'drowsy') {
+        pendingDrowsyMs += dt;
+        return;
+      }
+      const current = awayFromScreen ? 'away' : state.rawLabel;
+      const sampleMs = dt + pendingDrowsyMs;
+      pendingDrowsyMs = 0;
       if (current === null) return;
 
       const stats = statsRef.current;
       stats.used = true;
-      stats.trackedMs += dt;
+      stats.trackedMs += sampleMs;
 
-      if (current === 'focused') stats.focusedMs += dt;
-      else if (current === 'drowsy') stats.drowsyMs += dt;
-      else stats.distractedMs += dt;
+      // Confirmed drowsiness pauses the session even if a distraction alert is already open.
+      if (current === 'drowsy') {
+        stats.drowsyMs += sampleMs;
+        stats.drowsyEpisodes += 1;
+        stats.reminders += 1;
+        window.clearInterval(timer);
+        reminderRef.current('drowsy');
+        return;
+      }
 
       if (current === 'focused') {
+        stats.focusedMs += sampleMs;
         if (goodSince === null) goodSince = now;
         if (now - goodSince >= RECOVER_MS) {
           badSince = null;
           counted = alerted = false;
-          drowsySince = null;
-          drowsyCounted = false;
         }
         return;
       }
 
+      stats.distractedMs += sampleMs;
       goodSince = null;
       if (badSince === null) badSince = now;
       const badFor = now - badSince;
 
-      if (current === 'drowsy') {
-        if (drowsySince === null) drowsySince = now;
-        if (!drowsyCounted && now - drowsySince >= DROWSY_EPISODE_MS) {
-          drowsyCounted = true;
-          stats.drowsyEpisodes += 1;
-        }
-      } else if (!counted && badFor >= DISTRACTION_COUNT_MS) {
+      if (!counted && badFor >= DISTRACTION_COUNT_MS) {
         counted = true;
         let type: DistractionType = 'eyesAway';
         if (current !== 'away') {
@@ -181,12 +184,12 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
       if (!alerted && badFor >= reminderMs) {
         alerted = true;
         stats.reminders += 1;
-        reminderRef.current(current === 'drowsy' ? 'drowsy' : 'distracted');
+        reminderRef.current('distracted');
       }
     }, 250);
 
     return () => window.clearInterval(timer);
-  }, [statsRef]);
+  }, [statsRef, tracking]);
 
   function enableTracking() {
     if ('Notification' in window && Notification.permission === 'default') {

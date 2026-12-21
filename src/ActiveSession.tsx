@@ -7,8 +7,11 @@ import { BellRing, Pause, Play } from 'lucide-react';
 import { FocusTracker } from './FocusTracker';
 import { createTrackingStats, type ReminderKind, type TrackingStats } from './tracking';
 
+const drowsyMessage = "Hey, if you're drowsy, go wash your face.";
+
 function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }) {
   const { audio, player, controls, sound, play, unavailable } = useReminderAudio();
+  const [kind, setKind] = useState<ReminderKind>('distracted');
   const repeat = useRef<number | undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDetailsElement>(null);
@@ -29,10 +32,10 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
     if (dialog.current?.open) play();
   }
 
-  function showReminder() {
+  function showReminder(next: ReminderKind) {
+    setKind(next);
     if (settings.current) settings.current.open = false;
-    if (dialog.current?.open) return;
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
     playReminder();
     window.clearInterval(repeat.current);
     repeat.current = window.setInterval(playReminder, 2500);
@@ -40,13 +43,13 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
 
   // Pengingat otomatis dari pelacak fokus: setiap angka signal bertambah, tampilkan pengingat.
   useEffect(() => {
-    if (signal.n > 0) showReminder();
+    if (signal.n > 0) showReminder(signal.kind);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signal.n]);
 
   return <div className="sound-tools">
     {player}
-    <button className="sample" onClick={showReminder}><BellRing size={17}/>Sample reminder</button>
+    <button className="sample" onClick={() => showReminder('distracted')}><BellRing size={17}/>Sample reminder</button>
     <details ref={settings} onKeyDown={e => {
       if (e.key === 'Escape') {
         e.currentTarget.open = false;
@@ -58,7 +61,7 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
         {controls}
       </div>
     </details>
-    <dialog className="confirm-modal reminder" ref={dialog} aria-labelledby="reminder-title"
+    <dialog className={`confirm-modal reminder ${kind}`} ref={dialog} aria-labelledby="reminder-title" aria-describedby="reminder-info"
       onClick={event => {
         const box = event.currentTarget.getBoundingClientRect();
         const { clientX: x, clientY: y } = event;
@@ -69,11 +72,15 @@ function Notifications({ signal }: { signal: { n: number; kind: ReminderKind } }
         audio.current?.pause();
       }}>
       <div className="reminder-fish" aria-hidden="true"/>
-      <h2 id="reminder-title">{signal.kind === 'drowsy' ? 'Feeling sleepy?' : 'Still with me?'}</h2>
-      <p>{signal.kind === 'drowsy'
-        ? 'Try a short stretch, some water, or a quick break.'
-        : 'Look back at your screen when you’re ready.'}</p>
-      <small>Click outside or press Esc to dismiss.</small>
+      {kind === 'drowsy' ? <>
+        <h2 id="reminder-title">{drowsyMessage}</h2>
+        <p id="reminder-info">Your session is paused. Press <strong>Resume</strong> when you’re back.</p>
+        <button className="button dark" onClick={() => dialog.current?.close()}>Close</button>
+      </> : <>
+        <h2 id="reminder-title">Still with me?</h2>
+        <p id="reminder-info">Look back at your screen when you’re ready.</p>
+        <small>Click outside or press Esc to dismiss.</small>
+      </>}
       {unavailable && <p role="status">Unable to play this reminder sound.</p>}
     </dialog>
   </div>;
@@ -104,11 +111,13 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
   const elapsed = Math.floor((banked + (paused ? 0 : now - anchor)) / 1000);
   const done = elapsed >= limit;
   function remind(kind: ReminderKind) {
+    if (paused || done || completed.current) return;
+    if (kind === 'drowsy') togglePause();
     setAlertSignal(previous => ({ n: previous.n + 1, kind }));
     // Jika tab sedang tidak terlihat, tampilkan juga notifikasi sistem (butuh izin dari pengguna).
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
       const note = new Notification('PUKU', {
-        body: kind === 'drowsy' ? 'Feeling sleepy? Take a short break.' : 'Still with me? Come back to your study session.',
+        body: kind === 'drowsy' ? drowsyMessage + ' Your session is paused.' : 'Still with me? Come back to your study session.',
         tag: 'puku-reminder'
       });
       note.onclick = () => { window.focus(); note.close(); };
