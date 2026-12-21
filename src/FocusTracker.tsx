@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { Camera, CameraOff, RotateCcw, Video } from 'lucide-react';
-import useFaceLandmarker from './engine/hooks/useFaceLandmarker';
-import useCalibration from './engine/hooks/useCalibration';
+import { Camera, CameraOff, Video } from 'lucide-react';
+import { useCamera } from './engine/hooks/useCamera';
+import type { readCalibration } from './engine/hooks/useCalibration';
 import usePukuModel from './engine/hooks/usePukuModel';
 import { classifyFaceState } from './engine/features/classifyFaceState';
 import { buildDatasetFeatures } from './engine/dataset/buildDatasetFeatures';
@@ -15,16 +15,6 @@ import {
 import type { DistractionType } from './types';
 import { reminderDelay } from './settings';
 
-const steps: Record<string, { title: string; instruction: string }> = {
-  neutral: { title: 'Neutral head position', instruction: 'Face the screen and keep your head in a natural position.' },
-  eyesOpen: { title: 'Eyes open', instruction: 'Open your eyes normally, like when you read or work.' },
-  eyesSquinting: { title: 'Eyes squinting', instruction: 'Squint your eyes slightly and hold it.' },
-  eyesClosed: { title: 'Eyes closed', instruction: 'Close both eyes normally.' },
-  headLeft: { title: 'Turn head left', instruction: 'Turn your head to the left without tilting it down.' },
-  headRight: { title: 'Turn head right', instruction: 'Turn your head to the right without tilting it down.' },
-  headDown: { title: 'Head down', instruction: 'Tilt your head down naturally.' }
-};
-
 const labelNames: Record<string, string> = {
   focused: 'Focused', distracted: 'Distracted', drowsy: 'Drowsy'
 };
@@ -34,18 +24,14 @@ type Props = {
   statsRef: MutableRefObject<TrackingStats>;    // tempat hasil pelacakan dikumpulkan
   onReminder: (kind: ReminderKind) => void;     // dipanggil saat pop-up pengingat harus muncul
   onTrackingChange: (tracking: boolean) => void;
-  onCalibrationChange?: (calibrated: boolean) => void;
+  calibration: NonNullable<ReturnType<typeof readCalibration>>;
 };
 
-export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, onCalibrationChange }: Props) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, calibration }: Props) {
+  const {videoRef, canvasRef, stageRef, cameraOn, opening, startCamera, stopCamera, cameraError,
+    faceDetected, faceFeatures, modelReady} = useCamera(active);
   const trackerRef = useRef(createTemporalTracker());
 
-  const [cameraOn, setCameraOn] = useState(false);
-  const [cameraError, setCameraError] = useState('');
   const [temporalState, setTemporalState] = useState<any>(null);
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
 
@@ -56,18 +42,14 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, o
     return () => document.removeEventListener('visibilitychange', sync);
   }, []);
 
-  const { faceStatus, faceFeatures } = useFaceLandmarker({ videoRef, canvasRef, stageRef, cameraOn }) as any;
-  const calibration = useCalibration(faceFeatures) as any;
-  const calibrationValid = calibration.result?.valid === true;
-  const faceDetected = faceStatus === 'Wajah berhasil terdeteksi';
-  const tracking = cameraOn && calibrationValid && active;
+  const tracking = cameraOn && modelReady && active;
 
-  const faceState = classifyFaceState(faceFeatures, calibration.result) as any;
+  const faceState = classifyFaceState(faceFeatures, calibration) as any;
 
   // Sudut kepala relatif terhadap posisi netral hasil kalibrasi (lihat CENTER_HEAD_POSE).
   const modelFeatures = useMemo(() => {
-    const neutral = calibration.result?.conditions?.neutral;
-    if (!CENTER_HEAD_POSE || !faceFeatures || !calibrationValid || !neutral) return faceFeatures;
+    const neutral = calibration?.conditions?.neutral;
+    if (!CENTER_HEAD_POSE || !faceFeatures || !neutral) return faceFeatures;
     const yaw = neutral.headYaw?.median;
     const pitch = neutral.headPitch?.median;
     const roll = neutral.headRoll?.median;
@@ -78,18 +60,18 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, o
     let headPitch = faceFeatures.headPitch - pitch;
     let headRoll = faceFeatures.headRoll - roll;
     if (HEAD_TOLERANCE) {
-      const state = classifyFaceState(faceFeatures, calibration.result) as any;
+      const state = classifyFaceState(faceFeatures, calibration) as any;
       if (state?.headDirection?.yaw === 'neutral') headYaw = 0;
       if (state?.headDirection?.pitch === 'neutral') headPitch = 0;
       if (Math.abs(headRoll) < ROLL_TOLERANCE_DEG) headRoll = 0;
     }
     return { ...faceFeatures, headYaw, headPitch, headRoll };
-  }, [faceFeatures, calibration.result, calibrationValid]);
+  }, [faceFeatures, calibration]);
 
   const datasetFeatures = useMemo(() => {
-    const state = classifyFaceState(faceFeatures, calibration.result);
+    const state = classifyFaceState(faceFeatures, calibration);
     return buildDatasetFeatures(modelFeatures, state, temporalState);
-  }, [modelFeatures, faceFeatures, calibration.result, temporalState]);
+  }, [modelFeatures, faceFeatures, calibration, temporalState]);
 
   const model = usePukuModel(datasetFeatures, tracking && faceDetected) as any;
   const rawLabel: string | null = model.prediction?.label ?? null;
@@ -113,10 +95,9 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, o
     }
     setTemporalState(updateTemporalTracker(trackerRef.current, faceState, performance.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [faceFeatures, tracking, calibration.result]);
+  }, [faceFeatures, tracking, calibration]);
 
   useEffect(() => { onTrackingChange(tracking); }, [tracking, onTrackingChange]);
-  useEffect(() => { onCalibrationChange?.(calibrationValid); }, [calibrationValid, onCalibrationChange]);
 
   // Waktu terakhir ada data wajah baru (untuk mendeteksi deteksi yang macet).
   const lastFeatureAt = useRef(performance.now());
@@ -207,56 +188,13 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, o
     return () => window.clearInterval(timer);
   }, [statsRef]);
 
-  // Matikan kamera saat komponen ditutup.
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    streamRef.current?.getVideoTracks().forEach(track => { track.enabled = active; });
-  }, [active, cameraOn]);
-
-  async function startCamera() {
-    setCameraError('');
-    // Izin notifikasi sistem, agar pengingat tetap terlihat saat pengguna membuka tab/aplikasi lain.
+  function enableTracking() {
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => undefined);
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('This browser cannot access the camera. Try localhost or HTTPS.');
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      if (!videoRef.current) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
-      }
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setCameraOn(true);
-    } catch (error) {
-      stopCamera();
-      setCameraError((error as Error).name === 'NotAllowedError'
-        ? 'Camera permission was denied. Allow it in your browser settings.'
-        : 'Camera unavailable. Make sure no other app is using it.');
-    }
+    void startCamera();
   }
 
-  function stopCamera() {
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    streamRef.current = null;
-    if (videoRef.current) videoRef.current.srcObject = null;
-    resetTemporalTracker(trackerRef.current);
-    setTemporalState(null);
-    setCameraOn(false);
-  }
-
-  const step = steps[calibration.currentCondition];
   const modelProblem = model.modelError && !model.isReady;
 
   return <aside className="camera tracker">
@@ -272,44 +210,19 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, o
 
     {!cameraOn && <>
       <small>Video is processed on your device and never uploaded.</small>
-      <button disabled={!active} onClick={startCamera}><Camera size={16} /> Enable camera</button>
+      <button disabled={!active || opening} onClick={enableTracking}><Camera size={16} /> Enable camera</button>
     </>}
 
-    {cameraOn && !calibration.result && <div className="tracker-calibration">
-      <b>Calibration {calibration.conditionIndex + 1}/{calibration.totalConditions}: {step.title}</b>
-      <small>{step.instruction}</small>
-      <small>{faceDetected ? 'Face detected' : 'Face not detected'} · {calibration.sampleCount}/{calibration.minimumSamples} samples</small>
-      {calibration.error && <small role="alert">{calibration.error}</small>}
-      <div className="tracker-buttons">
-        <button onClick={calibration.startCollection}
-          disabled={!active || calibration.isCollecting || calibration.sampleCount >= calibration.minimumSamples}>
-          {calibration.isCollecting ? 'Capturing…' : 'Capture'}
-        </button>
-        <button onClick={calibration.nextCondition}
-          disabled={!active || calibration.isCollecting || calibration.sampleCount < calibration.minimumSamples}>
-          {calibration.conditionIndex === calibration.totalConditions - 1 ? 'Finish' : 'Next'}
-        </button>
-      </div>
-    </div>}
-
-    {cameraOn && calibration.result && !calibrationValid && <div className="tracker-calibration">
-      <b>Calibration needs another try</b>
-      {calibration.result.errors.map((message: string, index: number) => <small key={index}>{message}</small>)}
-      <button onClick={calibration.resetCalibration}><RotateCcw size={15} /> Recalibrate</button>
-    </div>}
-
-    {cameraOn && calibrationValid && <div className="tracker-calibration">
+    {cameraOn && <div className="tracker-calibration">
       <b className={label ? `tracker-label ${label}` : 'tracker-label'}>
         {!active ? 'Paused' : !faceDetected ? 'Face not visible' : label ? labelNames[label] ?? label : 'Analyzing…'}
       </b>
       {datasetFeatures && <small>Head yaw {datasetFeatures.headYaw.toFixed(0)}° · pitch {datasetFeatures.headPitch.toFixed(0)}° · roll {datasetFeatures.headRoll.toFixed(0)}°</small>}
       <small>Estimate from head position and eyes. It is not a medical diagnosis.</small>
       <div className="tracker-buttons">
-        <button onClick={calibration.resetCalibration}><RotateCcw size={15} /> Recalibrate</button>
         <button onClick={stopCamera}><CameraOff size={15} /> Camera off</button>
       </div>
     </div>}
 
-    {cameraOn && !calibrationValid && <button onClick={stopCamera}><CameraOff size={15} /> Camera off</button>}
   </aside>;
 }

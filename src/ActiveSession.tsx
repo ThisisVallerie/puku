@@ -1,3 +1,4 @@
+import { readCalibration } from './engine/hooks/useCalibration';
 import { userKey } from './data/accounts';
 import { useReminderAudio } from './ReminderAudio';
 import { Stopwatch } from './Stopwatch';
@@ -97,6 +98,7 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
   const paused = anchor === null;
   const statsRef = useRef<TrackingStats>(createTrackingStats());
   const [alertSignal, setAlertSignal] = useState<{ n: number; kind: ReminderKind }>({ n: 0, kind: 'distracted' });
+  const [calibration] = useState(readCalibration);
   const [trackingOn, setTrackingOn] = useState(false);
   const timer = Number.isFinite(limit);
   const elapsed = Math.floor((banked + (paused ? 0 : now - anchor)) / 1000);
@@ -173,7 +175,7 @@ export function ActiveSession({ topic, start, limit, onFinish }: Props) {
           {!done && <button className="button end-session" onClick={finish}>End session</button>}
         </div>
       </section>
-      {!done && localStorage.getItem(userKey('puku-preview')) !== 'false' && <FocusTracker active={!paused} statsRef={statsRef}
+      {calibration && !done && localStorage.getItem(userKey('puku-preview')) !== 'false' && <FocusTracker calibration={calibration} active={!paused} statsRef={statsRef}
         onReminder={remind} onTrackingChange={setTrackingOn}/>}
     </main>
   </div>;

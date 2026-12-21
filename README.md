@@ -24,7 +24,7 @@ Tests use isolated databases. Preview runs the built frontend and the same API. 
 - New accounts save name, email and completed journal entries on the server. Logging in from another browser connected to the same server loads those entries. Refresh to see changes made elsewhere.
 - Sign in with a registered SQLite account. Browser-only accounts and guest journals are no longer accessible through the app. Their browser data is untouched.
 - Sound, volume, webcam controls and delay are per account and device. A pending session summary stays in the tab until the journal entry is saved. An active stopwatch or timer does not survive a reload.
-- The profile calibration demo runs without a camera. For optional focus tracking, enable the camera during a session and complete live calibration. MediaPipe and XGBoost run in the browser using runtime files from jsDelivr. The journal stores estimated focus, distractions, drowsiness and reminder counts. The API receives no video or facial landmarks.
+- After login or registration, onboarding leads to seven live calibration steps. Choose **Skip for now** to browse the app, or **Use saved calibration** to reuse a successful setup. Starting a timer or stopwatch requires a valid calibration. If one is missing, **Calibrate now** opens the guided steps and returns to the same session settings. Profile lets you calibrate again. Only a successful result replaces the previous one. Calibration summaries are stored per account in this browser. Older shared calibration data is ignored. MediaPipe and XGBoost run in the browser using runtime files from jsDelivr. The journal stores estimated focus, distractions, drowsiness and reminder counts. The API receives no video or facial landmarks.
 
 ## Optional sample journal
 
@@ -83,7 +83,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-Open http://127.0.0.1:3000 and leave the terminal running. Stop with Ctrl+C. Rebuild and restart after code changes. The production server serves the built app and API together. Login and registration lead directly to Home. Each tab needs a valid session to see private pages.
+Open http://127.0.0.1:3000 and leave the terminal running. Stop with Ctrl+C. Rebuild and restart after code changes. The production server serves the built app and API together. After onboarding and calibration, Home lets you start a timer or stopwatch anytime. Tracking requires a saved calibration and enabling the camera during the session. Each tab needs a valid session to see private pages.
 
 ## Keep journals safe
 

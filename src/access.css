@@ -32,11 +32,12 @@
 .welcome-cards h2 {font-size:21px;margin:12px 0}
 .welcome-cards p {line-height:1.5}
 .walkthrough .start {width:min(100%,250px)}
-.face-demo h1 {font-size:clamp(28px,3vw,36px)}
-.preview-frame {
-  width:min(100%,720px,88svh);aspect-ratio:1.6;background:var(--ink);color:white;border-radius:24px;
-  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:14px
-}
+.face-setup h1 {font-size:clamp(28px,3vw,36px)}
+.walkthrough.face-setup {gap:16px}
+.face-setup .tracker-stage {width:min(100%,600px,64svh);background:var(--ink);border-radius:24px;color:white}
+.face-setup .tracker-off {align-content:center;gap:16px;font-size:15px}
+.face-setup progress {width:min(80%,360px);height:10px;accent-color:#14716b}
+.face-setup [role=alert] {max-width:520px;color:#a53523}
 .face-guide {width:31%;aspect-ratio: .77;border-radius:50%;border:3px dashed var(--teal)}
 .face-actions,.face-status,.face-status span {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .face-actions .button:first-child {background:white}
@@ -59,11 +60,10 @@
   .welcome-cards svg {float:left;width:36px;height:36px;padding:8px;margin-right:10px}
   .welcome-cards h2 {margin:0 0 10px;line-height:36px;font-size:18px}
   .walkthrough .jump-fish {width:104px}
-  .preview-frame {min-height:260px}
   .face-guide {width:min(45%,180px)}
   .face-actions .button,.face-status span {font-size:14px;padding:10px 12px}
 }
-.walkthrough a.start {color:var(--ink);font-weight:750}
+.walkthrough .button.start {color:var(--ink);font-weight:750}
 .face-success h2 {margin-bottom:22px}
 .confetti {position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .confetti i {position:absolute;top:-16px;width:7px;height:12px;background:var(--orange);border-radius:2px}

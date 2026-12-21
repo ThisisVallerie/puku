@@ -13,7 +13,6 @@ export default function useFaceLandmarker({
   const animationRef = useRef(null);
   const lastVideoTimeRef = useRef(-1);
   const lastDetectionAtRef = useRef(0);
-  const matrixLoggedRef = useRef(false);
   const timeoutRef = useRef(null);
 
   const [modelReady, setModelReady] = useState(false);
@@ -24,7 +23,7 @@ export default function useFaceLandmarker({
     averageEAR: null,
   });
 
-  const [faceFeatures, setFaceFeatures] = useState(null);
+  const [faceFeatures, setFaceFeatures] = useState(/** @type {ReturnType<typeof extractFaceFeatures>} */ (null));
 
   // 1. Memuat model MediaPipe
   useEffect(() => {
@@ -124,13 +123,6 @@ export default function useFaceLandmarker({
           lastDetectionAtRef.current = frameTimestamp;
           try {
             const result = landmarker.detectForVideo(video, performance.now());
-            if (!matrixLoggedRef.current) {
-              console.log(
-                "Facial transformation matrix:",
-                result.facialTransformationMatrixes,
-              );
-              matrixLoggedRef.current = true;
-            }
 
             const videoWidth = video.videoWidth;
             const videoHeight = video.videoHeight;
@@ -257,6 +249,7 @@ export default function useFaceLandmarker({
   }, [cameraOn, modelReady, videoRef, canvasRef, stageRef]);
 
   return {
+    modelReady,
     faceStatus,
     eyeMetrics,
     faceFeatures,

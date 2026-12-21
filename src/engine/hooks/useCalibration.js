@@ -1,3 +1,4 @@
+import { userKey } from '../../data/accounts';
 import { useEffect, useRef, useState } from "react";
 import {
   createCalibrationSession,
@@ -17,7 +18,20 @@ const CONDITIONS = [
 
 const MIN_SAMPLES = 30;
 const SAMPLE_INTERVAL = 200;
-const STORAGE_KEY = "puku-calibration-v1";
+
+const storageKey = () => userKey("puku-calibration-v1");
+
+export function readCalibration() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
+    if (!saved?.valid || !saved.complete) return null;
+    const valid = CONDITIONS.every(key => {
+      const metrics = key.startsWith("eyes") ? ["averageEAR"] : ["headYaw", "headPitch", "headRoll"];
+      return metrics.every(metric => Number.isFinite(saved.conditions?.[key]?.[metric]?.median));
+    });
+    return valid ? saved : null;
+  } catch { return null; }
+}
 
 export default function useCalibration(faceFeatures) {
   const sessionRef = useRef(createCalibrationSession());
@@ -26,9 +40,7 @@ export default function useCalibration(faceFeatures) {
   const [conditionIndex, setConditionIndex] = useState(0);
   const [sampleCount, setSampleCount] = useState(0);
   const [isCollecting, setIsCollecting] = useState(false);
-  const [result, setResult] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
-  });
+  const [result, setResult] = useState(/** @type {ReturnType<typeof summarizeCalibrationSession>} */ (null));
   const [error, setError] = useState("");
 
   const currentCondition = CONDITIONS[conditionIndex];
@@ -61,7 +73,7 @@ export default function useCalibration(faceFeatures) {
 
   function startCollection() {
     if (!faceFeatures) {
-      setError("Wajah belum terdeteksi. Pastikan wajah terlihat jelas.");
+      setError("Keep your face in view before capturing.");
       return;
     }
 
@@ -84,8 +96,15 @@ export default function useCalibration(faceFeatures) {
 
     const calibrationResult = summarizeCalibrationSession(sessionRef.current);
 
+    if (calibrationResult.valid) {
+      try {
+        localStorage.setItem(storageKey(), JSON.stringify(calibrationResult));
+      } catch {
+        setError("Could not save calibration. Allow browser storage and try again.");
+        return;
+      }
+    }
     setResult(calibrationResult);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(calibrationResult)); } catch {}
   }
 
   function resetCalibration() {
@@ -95,7 +114,6 @@ export default function useCalibration(faceFeatures) {
     setSampleCount(0);
     setIsCollecting(false);
     setResult(null);
-    try { localStorage.removeItem(STORAGE_KEY); } catch {}
     setError("");
   }
 

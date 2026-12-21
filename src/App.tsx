@@ -1,7 +1,7 @@
 import { Profile } from './Profile';
 import { ApiError, request, message } from './data/api';
 import { currentId, userKey, logout, type Account } from './data/accounts';
-import { Auth, Calibration } from './Access';
+import { Auth, Calibration, Welcome } from './Access';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, Menu, Trash2 } from 'lucide-react';
 import { Topics, Explanation, readExplanation } from './StudyNotes';
@@ -327,7 +327,7 @@ export function App() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     if (!id && hash !== '#/login' && hash !== '#/register') enter(null, '/login');
-    if (id && ['#/login', '#/register', '#/welcome'].includes(hash)) enter(id, '/');
+    if (id && ['#/login', '#/register'].includes(hash)) enter(id, '/');
   }, [id, hash]);
 
   useEffect(() => {
@@ -393,8 +393,11 @@ function SignedIn({id, hash, enter}: {
     {failure && <><button className="button dark" onClick={() => location.reload()}>Try again</button>
       <button onClick={leave}>Log out</button></>}
   </main>;
+  if (hash === '#/welcome') return <Welcome name={account.name} next={path => enter(id, path)}/>;
   if (hash.split('?')[0] === '#/calibration') {
-    return <Calibration profile={hash.endsWith('?from=profile')} finish={path => enter(id, path)}/>;
+    const fromProfile = hash.endsWith('?from=profile');
+    return <Calibration backLabel={fromProfile ? 'Back to profile' : undefined}
+      finish={() => enter(id, fromProfile ? '/profile' : '/')}/>;
   }
   function showStep(step: Pending['step'], session: StudySession) {
     sessionStorage.setItem(pendingKey, JSON.stringify({step, session}));

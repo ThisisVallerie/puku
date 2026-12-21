@@ -82,7 +82,7 @@ function summarizeSamples(samples, keys) {
 }
 
 function addError(errors, message) {
-  errors.push(message);
+  if (!errors.includes(message)) errors.push(message);
 }
 
 export function createCalibrationSession() {
@@ -160,7 +160,7 @@ export function summarizeCalibrationSession(session) {
   if (!complete) {
     for (const [condition, summary] of Object.entries(summaries)) {
       if (!summary) {
-        addError(errors, `Sampel kondisi ${condition} belum mencukupi.`);
+        addError(errors, `More samples are needed for ${condition}.`);
       }
     }
   }
@@ -168,14 +168,14 @@ export function summarizeCalibrationSession(session) {
   if (complete) {
     for (const condition of ["eyesOpen", "eyesSquinting", "eyesClosed"]) {
       if (!summaries[condition].averageEAR.stable) {
-        addError(errors, `Sampel ${condition} tidak stabil.`);
+        addError(errors, `Keep your eyes steady during the eye captures.`);
       }
     }
 
     for (const condition of ["neutral", "headLeft", "headRight", "headDown"]) {
       for (const key of HEAD_KEYS) {
         if (!summaries[condition][key].stable) {
-          addError(errors, `Sampel ${condition} tidak stabil pada ${key}.`);
+          addError(errors, `Hold your head still during each capture.`);
         }
       }
     }
@@ -190,7 +190,7 @@ export function summarizeCalibrationSession(session) {
     ) {
       addError(
         errors,
-        "Pemisahan EAR mata terbuka, menyipit, dan tertutup belum memadai.",
+        "Make the difference between open, squinting and closed eyes more pronounced.",
       );
     }
 
@@ -204,10 +204,10 @@ export function summarizeCalibrationSession(session) {
     ) {
       addError(
         errors,
-        "Gerakan menoleh belum cukup berbeda dari posisi netral.",
+        "Turn your head farther to each side.",
       );
     } else if (leftYaw * rightYaw >= 0) {
-      addError(errors, "Arah yaw menoleh kiri dan kanan belum berlawanan.");
+      addError(errors, "Turn in opposite directions for the left and right steps.");
     }
 
     const neutralPitch = summaries.neutral.headPitch.median;
@@ -216,7 +216,7 @@ export function summarizeCalibrationSession(session) {
     if (downPitch <= MIN_HEAD_MOVEMENT) {
       addError(
         errors,
-        "Arah gerakan menunduk tidak sesuai atau belum cukup berbeda dari posisi netral.",
+        "Tilt your head farther down for the final step.",
       );
     }
   }

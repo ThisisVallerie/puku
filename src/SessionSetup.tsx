@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { ActiveSession } from './ActiveSession';
-import { ArrowRight, X } from 'lucide-react';
-import { FocusTracker } from './FocusTracker';
-import { createTrackingStats, type TrackingStats } from './tracking';
+import { Calibration } from './Access';
+import { readCalibration } from './engine/hooks/useCalibration';
+import { ScanFace, X } from 'lucide-react';
+import type { TrackingStats } from './tracking';
 import './session.css';
 
 type Props = {
@@ -15,11 +16,9 @@ export function SessionSetup({ onCancel, onFinish }: Props) {
   const [timer, setTimer] = useState(true);
   const [minutes, setMinutes] = useState('25');
   const [start, setStart] = useState<Date>();
-  const [calibrated, setCalibrated] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('puku-calibration-v1') || 'null')?.valid === true; } catch { return false; }
-  });
-  const [showCalibrationPrompt, setShowCalibrationPrompt] = useState(false);
-  const statsRef = useRef<TrackingStats>(createTrackingStats());
+  const [calibrating, setCalibrating] = useState(false);
+  const prompt = useRef<HTMLDialogElement>(null);
+  if (calibrating) return <Calibration backLabel="Back to setup" finish={() => setCalibrating(false)}/>;
   if (start) return <ActiveSession topic={topic.trim()} start={start}
     limit={timer ? Number(minutes) * 60 : Infinity} onFinish={onFinish} />;
 
@@ -32,7 +31,10 @@ export function SessionSetup({ onCancel, onFinish }: Props) {
     <main>
       <form className="setup-card" onSubmit={event => {
         event.preventDefault();
-        if (!calibrated) { setShowCalibrationPrompt(true); return; }
+        if (!readCalibration()) {
+          prompt.current?.showModal();
+          return;
+        }
         setStart(new Date());
       }}>
         <h1>Set up your session</h1>
@@ -56,16 +58,16 @@ export function SessionSetup({ onCancel, onFinish }: Props) {
         </> : <p className="mode-note">The stopwatch counts up until you end the session.</p>}
         <button className="button start">Start session</button>
       </form>
-      <FocusTracker active={false} statsRef={statsRef} onReminder={() => undefined}
-        onTrackingChange={() => undefined} onCalibrationChange={setCalibrated}/>
     </main>
-    {showCalibrationPrompt && <div className="calibration-prompt-backdrop" role="presentation" onClick={() => setShowCalibrationPrompt(false)}>
-      <section className="calibration-prompt" role="dialog" aria-modal="true" aria-labelledby="calibration-prompt-title" onClick={event => event.stopPropagation()}>
-        <span className="calibration-prompt-icon">◎</span>
-        <h2 id="calibration-prompt-title">Calibration required</h2>
-        <p>Calibrate your camera first so PUKU can track your focus during the session.</p>
-        <button className="button start" onClick={() => setShowCalibrationPrompt(false)}>Got it <ArrowRight size={17}/></button>
-      </section>
-    </div>}
+    <dialog className="confirm-modal calibration-prompt" ref={prompt}
+      aria-labelledby="calibration-title" aria-describedby="calibration-info">
+      <ScanFace size={36} aria-hidden="true"/>
+      <h2 id="calibration-title">Calibration required</h2>
+      <p id="calibration-info">Calibrate your face before starting your first session on this device. Your session settings will be waiting for you.</p>
+      <div className="modal-actions">
+        <button className="button dark" onClick={() => setCalibrating(true)}>Calibrate now</button>
+        <button className="button" onClick={() => prompt.current?.close()}>Back to setup</button>
+      </div>
+    </dialog>
   </div>;
 }

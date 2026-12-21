@@ -1,3 +1,4 @@
+import { readCalibration } from './engine/hooks/useCalibration';
 import { message } from './data/api';
 import { BubbleTrail } from './BubbleTrail';
 import { userKey, saveAccount, type Account } from './data/accounts';
@@ -23,6 +24,7 @@ function longestStreak(dates: string[]) {
 export function Profile({ sessions, account, onSave, logout }: {
   sessions: StudySession[]; account: Account; onSave: (account: Account) => void; logout: () => void;
 }) {
+  const calibrated = !!readCalibration();
   const [error, setError] = useState('');
   const [draft, setDraft] = useState(account);
   const [saved, setSaved] = useState(false);
@@ -115,8 +117,8 @@ export function Profile({ sessions, account, onSave, logout }: {
         </section>
         <section className="calibration">
           <ScanFace size={34} aria-hidden="true"/>
-          <div><h2>Face calibration</h2><p>Practice here without a camera. Calibrate for tracking when you enable the camera in a session.</p></div>
-          <a className="button dark" href="#/calibration?from=profile">Try demo</a>
+          <div><h2>Face calibration</h2><p>{calibrated ? 'Saved on this device. Recalibrate if you move your camera.' : 'Use your webcam to calibrate focus tracking in seven steps.'}</p></div>
+          <a className="button dark" href="#/calibration?from=profile">{calibrated ? 'Recalibrate' : 'Calibrate face'}</a>
         </section>
       </div>
     </div>
