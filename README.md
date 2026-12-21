@@ -24,7 +24,7 @@ Tests use isolated databases. Preview runs the built frontend and the same API. 
 - New accounts save name, email and completed journal entries on the server. Logging in from another browser connected to the same server loads those entries. Refresh to see changes made elsewhere.
 - Sign in with a registered SQLite account. Browser-only accounts and guest journals are no longer accessible through the app. Their browser data is untouched.
 - Sound, volume, webcam controls and delay are per account and device. A pending session summary stays in the tab until the journal entry is saved. An active stopwatch or timer does not survive a reload.
-- Calibration is a three-second simulation with a success popup. Camera preview during a study session is opt-in. The API does not receive webcam video or facial landmarks. Automatic tracking and reminders are unavailable.
+- The welcome and profile calibration demos run without a camera. For optional focus tracking, enable the camera during a session and complete live calibration. MediaPipe and XGBoost run in the browser using runtime files from jsDelivr. The journal stores estimated focus, distractions, drowsiness and reminder counts. The API receives no video or facial landmarks.
 
 ## Optional sample journal
 

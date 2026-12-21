@@ -41,7 +41,7 @@ h2 {font-size:clamp(20px,2vw,27px)}
 .avatar {background:var(--mist);font-weight:800;width:42px;height:42px}
 .mobile-menu {display:none}
 .page {padding-bottom:60px}
-body:has(.home-page,.journal-page) {background:linear-gradient(var(--sky) 0 var(--edge),var(--ink) var(--edge) calc(var(--edge) + 1.5px),var(--paper) 0);--edge:362px;min-height:100vh}
+body:has(.home-page,.journal-page,.profile-page) {background:linear-gradient(var(--sky) 0 var(--edge),var(--ink) var(--edge) calc(var(--edge) + 1.5px),var(--paper) 0);--edge:362px;min-height:100vh}
 .hero,.page-heading {display:flex;align-items:center;position:relative;height:226px}
 .hero-copy,.page-heading h1 {position:relative;z-index:1}
 .eyebrow {font-size:15px;font-weight:600}
@@ -131,7 +131,7 @@ body:has(.home-page,.journal-page) {background:linear-gradient(var(--sky) 0 var(
 .blue .book {background:var(--blue);transform:rotate(5deg)}
 .peach .book {background:var(--sky)}
 .session-row:nth-child(4) .book {background:var(--teal);transform:rotate(3deg)}
-body:has(.journal-page) {--edge:240px}
+body:has(.journal-page,.profile-page) {--edge:240px}
 .page-heading {height:144px;margin-bottom:50px}
 .page-heading .mascot {width:26%;height:150%}
 .page-heading .mascot::before {background-image:url('./neutral.png')}
@@ -261,4 +261,31 @@ body:has(.journal-page) {--edge:240px}
   0%,77% {opacity:0;transform:scale(.6)}
   80% {opacity:1;transform:scale(1)}
   100% {opacity:0;transform:scale(1.9)}
+}
+
+/* Logo di header utama */
+.site-header .brand {display:flex;align-items:center;gap:8px}
+.site-header .brand::before {content:'';width:46px;height:46px;background:url('./neutral.png') center/contain no-repeat}
+button.avatar {background:var(--mist);color:inherit}
+
+/* Halaman Profile */
+.profile-metrics {grid-template-columns:repeat(3,1fr)}
+.profile-layout {display:grid;grid-template-columns:.88fr 1.12fr;gap:5%;align-items:start}
+.profile-panel {min-width:0;background:white;border:var(--rule);border-radius:16px;padding:24px}
+.profile-panel h2 {margin-bottom:6px;overflow-wrap:anywhere}
+.profile-panel .card-note {margin:0 0 16px}
+.stat-row {display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid #9ab4bd;font-size:15px}
+.timing {display:flex;border:var(--rule);border-radius:40px;padding:4px;gap:2px;width:fit-content;max-width:100%}
+.timing button {font-size:14px;border-radius:30px;padding:9px 24px}
+.timing [aria-pressed=true] {color:var(--paper);background:var(--ink)}
+.profile-panel .timing+.card-note {margin:12px 0 0}
+.name-field {display:block;margin-top:22px;padding-top:18px;border-top:1px solid #9ab4bd;font-size:14px;font-weight:650}
+.name-field input {display:block;width:100%;margin-top:9px;border:1px solid #d9d5d2;border-radius:12px;background:white;padding:12px 14px;font-size:16px;font-weight:450}
+.name-field input:focus {outline:2px solid var(--blue)}
+.profile-actions {display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:20px}
+.profile-actions [role=status] {font-size:14px;font-weight:700;color:#14716b}
+.profile-actions .button {padding:12px 24px}
+.profile-actions .button:disabled {opacity:.5}
+@media(max-width:800px) {
+  .profile-layout,.profile-metrics {grid-template-columns:1fr}
 }

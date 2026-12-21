@@ -1,24 +1,59 @@
 import { message } from './data/api';
 import { BubbleTrail } from './BubbleTrail';
 import { userKey, saveAccount, type Account } from './data/accounts';
-import { useState } from 'react';
+import { REMINDER_OPTIONS, reminderDelay } from './settings';
+import type { StudySession } from './types';
+import { useMemo, useState } from 'react';
 import { BellRing, Check, ScanFace } from 'lucide-react';
 import { useReminderAudio } from './ReminderAudio';
 import './profile.css';
 
-export function Profile({ account, onSave, logout }: {
-  account: Account; onSave: (account: Account) => void; logout: () => void;
+function fmt(minutes: number) {
+  const total = Math.round(minutes), h = Math.floor(total / 60), m = total % 60;
+  return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`;
+}
+
+function longestStreak(dates: string[]) {
+  const days = [...new Set(dates)].sort().map(d => Math.round(new Date(`${d}T12:00:00`).getTime() / 86400000));
+  let best = 0, run = 0;
+  days.forEach((day, i) => { run = i > 0 && day - days[i - 1] === 1 ? run + 1 : 1; best = Math.max(best, run); });
+  return best;
+}
+
+export function Profile({ sessions, account, onSave, logout }: {
+  sessions: StudySession[]; account: Account; onSave: (account: Account) => void; logout: () => void;
 }) {
   const [error, setError] = useState('');
   const [draft, setDraft] = useState(account);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState(() => localStorage.getItem(userKey('puku-preview')) !== 'false');
-  const [delay, setDelay] = useState(() => Number(localStorage.getItem(userKey('puku-delay')) || 5));
+  const [delay, setDelay] = useState(reminderDelay);
   const { controls, player, volume, play, unavailable } = useReminderAudio();
+
+  const stats = useMemo(() => {
+    const tracked = sessions.filter(s => !s.untracked && s.durationMinutes > 0);
+    const trackedTime = tracked.reduce((sum, s) => sum + s.durationMinutes, 0);
+    const onScreen = tracked.reduce((sum, s) => sum + s.onScreenMinutes, 0);
+    const best = tracked.reduce((max, s) => Math.max(max, s.onScreenMinutes / s.durationMinutes), 0);
+    const streak = longestStreak(sessions.map(s => s.date));
+    return {
+      total: sessions.reduce((sum, s) => sum + s.durationMinutes, 0),
+      onScreenPct: trackedTime ? Math.round(onScreen / trackedTime * 100) + '%' : '—',
+      reminders: sessions.reduce((sum, s) => sum + s.reminders, 0),
+      count: sessions.length,
+      streak: streak ? streak + (streak === 1 ? ' day' : ' days') : '—',
+      best: tracked.length ? Math.round(best * 100) + '%' : '—'
+    };
+  }, [sessions]);
 
   return <main className="page profile-page">
     <BubbleTrail/>
     <h1>Profile</h1>
+    <div className="detail-metrics profile-metrics">
+      <div className="metric mint"><span className="metric-label">Total study time</span><strong>{fmt(stats.total)}</strong></div>
+      <div className="metric blue"><span className="metric-label">Avg. on-screen</span><strong>{stats.onScreenPct}</strong></div>
+      <div className="metric peach"><span className="metric-label">Reminders so far</span><strong>{stats.reminders}</strong></div>
+    </div>
     <div className="profile-grid">
       <form className="profile-card account" onChange={() => { setSaved(false); setError(''); }} onSubmit={async event => {
         event.preventDefault();
@@ -48,6 +83,12 @@ export function Profile({ account, onSave, logout }: {
       </form>
       <div className="preferences">
         <section className="profile-card">
+          <h2>Study history</h2>
+        <div className="stat-row"><span>Sessions</span><b>{stats.count}</b></div>
+        <div className="stat-row"><span>Longest streak</span><b>{stats.streak}</b></div>
+        <div className="stat-row"><span>Best focus session</span><b>{stats.best}</b></div>
+        </section>
+        <section className="profile-card">
           <h2>Study settings</h2>
           {player}
           <div className="sound-options">{controls}</div>
@@ -65,7 +106,7 @@ export function Profile({ account, onSave, logout }: {
           <div role="group" aria-label="Look-away delay">
             <strong>Remind me after looking away for</strong>
             <div className="presets">
-              {[3,5,10].map(seconds => <button key={seconds} aria-pressed={delay === seconds} onClick={() => {
+              {REMINDER_OPTIONS.map(seconds => <button key={seconds} aria-pressed={delay === seconds} onClick={() => {
                 localStorage.setItem(userKey('puku-delay'), String(seconds));
                 setDelay(seconds);
               }}>{seconds} sec</button>)}
@@ -74,8 +115,8 @@ export function Profile({ account, onSave, logout }: {
         </section>
         <section className="calibration">
           <ScanFace size={34} aria-hidden="true"/>
-          <div><h2>Face calibration</h2><p>Try the demo without turning on your camera. Tracking stays off.</p></div>
-          <a className="button dark" href="#/calibration?from=profile">Recalibrate face</a>
+          <div><h2>Face calibration</h2><p>Practice here without a camera. Calibrate for tracking when you enable the camera in a session.</p></div>
+          <a className="button dark" href="#/calibration?from=profile">Try demo</a>
         </section>
       </div>
     </div>

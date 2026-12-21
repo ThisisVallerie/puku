@@ -72,14 +72,18 @@ test('accounts and sessions survive a database reopen', async () => {
     const {user} = await authenticate(db, true, account);
     journal(db, user.id, 'POST', null, {
       id:'study-2', date:'2026-12-15', startedAt:'13:00:00', endedAt:'13:01:00', topic:'History',
-      durationMinutes:1, untracked:true, onScreenMinutes:0, reminders:0,
+      durationMinutes:1, untracked:false, onScreenMinutes:0.75, reminders:1,
+      drowsyMinutes:0.25, drowsyEpisodes:2,
       distractions:{lookedDown:0,turnedSide:0,lookedUp:0,eyesAway:0},
       studied:'Notes', rating:'Good', distractedBy:['None'], reflection:'Done'
     });
     db.close();
     db = openDatabase(path);
     const login = await authenticate(db, false, account);
-    assert.equal(journal(db, login.user.id, 'GET', 'study-2').topic,'History');
+    const saved = journal(db, login.user.id, 'GET', 'study-2');
+    assert.equal(saved.topic,'History');
+    assert.equal(saved.drowsyMinutes,0.25);
+    assert.equal(saved.drowsyEpisodes,2);
   } finally {
     db.close();
     rmSync(temp, {recursive:true});

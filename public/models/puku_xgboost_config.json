@@ -1,0 +1,117 @@
+{
+  "project": "PUKU",
+  "model_type": "XGBoost",
+  "model_file": "puku_xgboost_model.onnx",
+  "model_format": "onnx",
+  "onnx_converted": true,
+  "input_feature_count": 15,
+  "input_shape": [
+    1,
+    15
+  ],
+  "numeric_features": [
+    "averageEAR",
+    "headYaw",
+    "headPitch",
+    "headRoll",
+    "eyeDuration",
+    "yawDuration",
+    "pitchDuration"
+  ],
+  "categorical_features": [
+    "eyeState",
+    "yawDirection",
+    "pitchDirection"
+  ],
+  "model_input_features": [
+    "averageEAR",
+    "headYaw",
+    "headPitch",
+    "headRoll",
+    "eyeDuration",
+    "yawDuration",
+    "pitchDuration",
+    "eyeState_closed",
+    "eyeState_open",
+    "eyeState_squinting",
+    "yawDirection_left",
+    "yawDirection_neutral",
+    "yawDirection_right",
+    "pitchDirection_down",
+    "pitchDirection_neutral"
+  ],
+  "encoder_categories": {
+    "eyeState": [
+      "closed",
+      "open",
+      "squinting"
+    ],
+    "yawDirection": [
+      "left",
+      "neutral",
+      "right"
+    ],
+    "pitchDirection": [
+      "down",
+      "neutral"
+    ]
+  },
+  "class_labels": [
+    "distracted",
+    "drowsy",
+    "focused"
+  ],
+  "class_index_to_label": {
+    "0": "distracted",
+    "1": "drowsy",
+    "2": "focused"
+  },
+  "duration_unit": "milliseconds",
+  "best_params": {
+    "objective": "multi:softprob",
+    "n_estimators": 200,
+    "max_depth": 6,
+    "learning_rate": 0.1,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 1,
+    "reg_alpha": 0.1,
+    "reg_lambda": 1,
+    "gamma": 0.3,
+    "random_state": 42
+  },
+  "library_versions": {
+    "xgboost": "3.4.1",
+    "scikit_learn": "1.6.1",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "onnxmltools": "1.17.0"
+  },
+  "created_at": "2026-12-19T04:27:55",
+  "xgboost_json_file": "puku_xgboost_model.json",
+  "onnx": {
+    "file": "puku_xgboost_model.onnx",
+    "input_name": "input",
+    "input_dtype": "float32",
+    "input_shape": [
+      1,
+      15
+    ],
+    "output_label_name": "label",
+    "output_probabilities_name": "probabilities",
+    "output_probabilities_order": [
+      "distracted",
+      "drowsy",
+      "focused"
+    ],
+    "opset": {
+      "ai.onnx.ml": 1
+    },
+    "verified_samples": 10174,
+    "verified_identical_labels": 10174,
+    "max_probability_difference": 1.1920928955078125e-07
+  },
+  "onnx_created_at": "2026-12-19T04:33:38"
+}

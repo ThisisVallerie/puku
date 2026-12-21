@@ -64,8 +64,8 @@ export function Welcome({ name }: { name: string }) {
     <h1>Welcome, {name.split(/\s+/)[0]}!</h1>
     <p>Here’s what happens during a study session.</p>
     <div className="welcome-cards">
-      <section><Eye/><h2>Stay focused</h2><p>Choose a timer or stopwatch. Try a sample reminder to hear your sound. Automatic tracking is off.</p></section>
-      <section><Video/><h2>You control the camera</h2><p>Turn on a preview during a session if you want to see yourself. The calibration demo skips camera access.</p></section>
+      <section><Eye/><h2>Stay focused</h2><p>Choose a timer or stopwatch. Try a sample reminder to hear your sound. Tracking starts off.</p></section>
+      <section><Video/><h2>You control the camera</h2><p>Enable the camera and calibrate during a session for focus reminders. The calibration demo skips camera access.</p></section>
       <section><ShieldCheck/><h2>Your video stays private</h2><p>Camera previews stay on your device. Your journal stores study notes and session stats. Video never leaves your device.</p></section>
     </div>
     <a href="#/calibration" className="button start">Get started</a>

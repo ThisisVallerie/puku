@@ -19,13 +19,17 @@ function session(body) {
   check(isText(topic) && topic.trim() && typeof untracked === 'boolean'
     && Number.isFinite(durationMinutes) && durationMinutes >= 0 && Number.isFinite(onScreenMinutes)
     && onScreenMinutes >= 0 && onScreenMinutes <= durationMinutes && isCount(reminders));
+  const {drowsyMinutes, drowsyEpisodes} = body;
+  check(drowsyMinutes === undefined || (Number.isFinite(drowsyMinutes)
+    && drowsyMinutes >= 0 && drowsyMinutes <= durationMinutes));
+  check(drowsyEpisodes === undefined || isCount(drowsyEpisodes));
   const counts = {};
   for (const key of ['lookedDown','turnedSide','lookedUp','eyesAway']) {
     check(isCount(distractions?.[key]));
     counts[key] = distractions[key];
   }
   return {id, date, startedAt, endedAt, topic, durationMinutes, onScreenMinutes, reminders,
-    distractions: counts, untracked, ...notes(body)};
+    distractions: counts, drowsyMinutes, drowsyEpisodes, untracked, ...notes(body)};
 }
 
 export function journal(db, owner, method, id, body) {
