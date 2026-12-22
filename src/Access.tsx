@@ -106,6 +106,7 @@ export function Calibration({ backLabel, finish }: { backLabel?: string; finish:
   }, [result, stopCamera]);
 
   return <main className="walkthrough face-setup">
+    <div className="current-lines" aria-hidden="true"/>
     <h1>{cameraOn ? step.title : 'Calibrate your face'}</h1>
     <p>{cameraOn ? step.instruction : 'Sit 40–80 cm from the screen in a well-lit room.'}</p>
     <div className="tracker-stage" ref={stageRef}>

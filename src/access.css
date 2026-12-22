@@ -33,7 +33,7 @@
 .welcome-cards p {line-height:1.5}
 .walkthrough .start {width:min(100%,250px)}
 .face-setup h1 {font-size:clamp(28px,3vw,36px)}
-.walkthrough.face-setup {gap:16px}
+.walkthrough.face-setup {gap:16px;isolation:isolate;background:linear-gradient(155deg,#fdf8f4 12%,#eef7f6 55%,#c9e7fa)}
 .face-setup .tracker-stage {width:min(100%,600px,64svh);background:var(--ink);border-radius:24px;color:white}
 .face-setup .tracker-off {align-content:center;gap:16px;font-size:15px}
 .face-setup progress {width:min(80%,360px);height:10px;accent-color:#14716b}

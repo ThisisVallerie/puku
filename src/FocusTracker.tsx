@@ -29,7 +29,7 @@ type Props = {
 
 export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, calibration }: Props) {
   const {videoRef, canvasRef, stageRef, cameraOn, opening, startCamera, stopCamera, cameraError,
-    faceDetected, faceFeatures, modelReady} = useCamera(active);
+    faceDetected, faceFeatures, modelReady} = useCamera(active, false);   // titik hijau hanya dipakai saat kalibrasi
   const trackerRef = useRef(createTemporalTracker());
 
   const [temporalState, setTemporalState] = useState<any>(null);
@@ -115,6 +115,8 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
     const reminderMs = reminderDelay() * 1000;   // pilihan pengguna di Profile
     let last = performance.now();
     let pendingDrowsyMs = 0;
+    let drowsySince: number | null = null;   // awal kondisi mengantuk (hitungan menuju pop-up)
+    let notDrowsySince: number | null = null;
     let badSince: number | null = null;
     let goodSince: number | null = null;
     let counted = false;                     // kejadian distraksi sudah dicatat?
@@ -133,7 +135,14 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
       const stalled = state.faceDetected && now - lastFeatureAt.current > STALE_DETECTION_MS;
       const awayFromScreen = (COUNT_HIDDEN_TAB_AS_AWAY && state.tabHidden) || !state.faceDetected || stalled;
       // Hold samples until confirmed so a blink cannot trigger a pause or inflate drowsy time.
-      if (!awayFromScreen && state.rawLabel === 'drowsy' && state.label !== 'drowsy') {
+      const isDrowsy = !awayFromScreen && state.rawLabel === 'drowsy';
+      if (isDrowsy) { drowsySince ??= now; notDrowsySince = null; }
+      else if (drowsySince !== null) {
+        // Kondisi mengantuk dianggap selesai jika sudah normal selama RECOVER_MS.
+        notDrowsySince ??= now;
+        if (now - notDrowsySince >= RECOVER_MS) drowsySince = notDrowsySince = null;
+      }
+      if (isDrowsy && state.label !== 'drowsy') {
         pendingDrowsyMs += dt;
         return;
       }
@@ -146,13 +155,17 @@ export function FocusTracker({ active, statsRef, onReminder, onTrackingChange, c
       stats.used = true;
       stats.trackedMs += sampleMs;
 
-      // Confirmed drowsiness pauses the session even if a distraction alert is already open.
+      // Mengantuk: pop-up baru muncul setelah bertahan selama waktu pilihan pengguna di Profile
+      // (sama seperti distracted), lalu sesi dijeda meski pop-up distraksi sedang terbuka.
       if (current === 'drowsy') {
         stats.drowsyMs += sampleMs;
-        stats.drowsyEpisodes += 1;
-        stats.reminders += 1;
-        window.clearInterval(timer);
-        reminderRef.current('drowsy');
+        goodSince = null;
+        if (drowsySince !== null && now - drowsySince >= reminderMs) {
+          stats.drowsyEpisodes += 1;
+          stats.reminders += 1;
+          window.clearInterval(timer);
+          reminderRef.current('drowsy');
+        }
         return;
       }
 

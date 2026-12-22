@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useFaceLandmarker from './useFaceLandmarker';
 
-export function useCamera(active = true) {
+export function useCamera(active = true, showMesh = true) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -9,7 +9,7 @@ export function useCamera(active = true) {
   const [cameraOn, setCameraOn] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
-  const { faceStatus, faceFeatures, modelReady } = useFaceLandmarker({ videoRef, canvasRef, stageRef, cameraOn });
+  const { faceStatus, faceFeatures, modelReady } = useFaceLandmarker({ videoRef, canvasRef, stageRef, cameraOn, showMesh });
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach(track => track.stop());

@@ -8,12 +8,15 @@ export default function useFaceLandmarker({
   canvasRef,
   stageRef,
   cameraOn,
+  showMesh = true,
 }) {
   const landmarkerRef = useRef(null);
   const animationRef = useRef(null);
   const lastVideoTimeRef = useRef(-1);
   const lastDetectionAtRef = useRef(0);
   const timeoutRef = useRef(null);
+  const showMeshRef = useRef(showMesh);
+  showMeshRef.current = showMesh;
 
   const [modelReady, setModelReady] = useState(false);
   const [faceStatus, setFaceStatus] = useState("Model sedang dimuat...");
@@ -176,7 +179,7 @@ export default function useFaceLandmarker({
                         averageEAR: null,
                       },
                 );
-                faces[0].forEach((point) => {
+                if (showMeshRef.current) faces[0].forEach((point) => {
                   // Koordinat horizontal dicerminkan
                   const originalX = point.x * renderedWidth - offsetX;
 
